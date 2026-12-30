@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var t=JSON.parse(localStorage.getItem('setpoint-v1')||'{}').theme;if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<title>PresetCerto, ajuste de jogos</title>
+<meta name="claude:search" content="Ferramenta que sugere as configurações gráficas de jogos de PC de acordo com a placa de vídeo, VRAM, processador, memória, resolução e taxa de atualização do monitor. Escolha o jogo e o objetivo (competitivo, equilibrado ou qualidade) e veja preset, upscaling, texturas e ajustes do painel da placa de vídeo, com FPS estimado. Visual de ficha técnica de hardware com medidores de GPU, VRAM e CPU. Também conhecida como otimizador de configurações de jogos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>/* depois da página pronta: com internet ruim, as fontes não podem segurar a abertura do app */
+addEventListener('load',()=>setTimeout(()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap';document.head.append(l)},0))</script>
+<style>
+/* Direção: ficha técnica de bancada em três temas. Dark (padrão): grafite azulado com laranja de sinal. Light: branco quente estilo Dracula Alucard, roxo de sinal. Cyber: neon sobre roxo-noite. Layout: coluna do PC à esquerda, palco do jogo à direita. */
+:root,:root[data-theme="dark"]{
+  --paper:#0e1217; --panel:#151b22; --ink:#e7ecf1; --muted:#8c9aa8; --line:#27313b;
+  --signal:#ff6a33; --signal-ink:#14100d;
+  --gpu:#5b9bea; --vram:#b283e6; --cpu:#e0a24a; --ok:#41c48c; --warn:#e0a24a; --bad:#f0705f;
+  --display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --paper:#f4f1e6; --panel:#ffffff; --ink:#1f1f1f; --muted:#6c664b; --line:#ddd8c4;
+  --signal:#644ac9; --signal-ink:#ffffff;
+  --gpu:#036a96; --vram:#a3144d; --cpu:#a34d14; --ok:#14710a; --warn:#a34d14; --bad:#cb3a2a;
+  color-scheme:light;
+}
+:root[data-theme="cyber"]{
+  --paper:#07040f; --panel:#0f0a1f; --ink:#e6f7ff; --muted:#9a8cc4; --line:#34225f;
+  --signal:#ff2bd6; --signal-ink:#12001a;
+  --gpu:#00f0ff; --vram:#b86bff; --cpu:#fcee0a; --ok:#39ff88; --warn:#fcee0a; --bad:#ff3860;
+  --display:"Orbitron","Big Shoulders Display",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:20px 16px 8px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.top .brand{margin-right:auto}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand b{font:800 28px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.brand span{font:500 12px var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:8px 14px;cursor:pointer;font:500 13px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+</style>
+<header class="top">
+  <div class="brand"><b>PresetCerto</b><span>ajuste de jogos · <span id="versao"></span></span></div>
+  <div class="seg" role="group" aria-label="Tema" id="themeseg">
+    <button type="button" data-theme-set="dark" aria-pressed="true">Dark</button>
+    <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+    <button type="button" data-theme-set="cyber" aria-pressed="false">Cyber</button>
+  </div>
+  <div class="seg" role="group" aria-label="Objetivo">
+    <button type="button" data-goal="comp" aria-pressed="false">Competitivo</button>
+    <button type="button" data-goal="bal" aria-pressed="true">Equilibrado</button>
+    <button type="button" data-goal="qual" aria-pressed="false">Qualidade</button>
+  </div>
+</header>
+
+<style>
+.app{max-width:1240px;margin:0 auto;padding:12px 16px 48px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.rig{position:sticky;top:12px}
+@media (max-width:900px){.rig{position:static}}
+.rig summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.rig summary::-webkit-details-marker{display:none}
+.rig summary::after{content:"+";font-size:18px;color:var(--muted)}
+.rig[open] summary::after{content:"−"}
+.rig-body{padding:0 16px 16px;display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.f{display:grid;gap:4px}
+.f label{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.f select,.f input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.chk input{width:16px;height:16px;accent-color:var(--signal)}
+.btn{border:1px solid var(--ink);background:transparent;border-radius:6px;padding:9px 12px;cursor:pointer;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.hint{font-size:12px;color:var(--muted)}
+.desktop .filebtn,.desktop #detect{display:none}
+</style>
+<main class="app">
+  <details class="panel rig" id="rig" open>
+    <summary>Seu PC</summary>
+    <div class="rig-body">
+      <div class="f"><label for="f-gpu">Placa de vídeo</label><select id="f-gpu"></select></div>
+      <div class="f2">
+        <div class="f"><label for="f-vram">VRAM (GB)</label><input id="f-vram" type="number" min="2" max="48" step="1"></div>
+        <div class="f"><label for="f-store">Armazenamento</label><select id="f-store"><option value="nvme">SSD NVMe</option><option value="ssd">SSD SATA</option><option value="hdd">HDD</option></select></div>
+      </div>
+      <div class="f"><label for="f-cpu">Processador</label><select id="f-cpu"></select></div>
+      <div class="f2">
+        <div class="f"><label for="f-ram">RAM (GB)</label><select id="f-ram"><option>8</option><option>16</option><option>24</option><option>32</option><option>48</option><option>64</option></select></div>
+        <div class="f"><label for="f-ddr">Tipo</label><select id="f-ddr"><option>DDR4</option><option>DDR5</option></select></div>
+      </div>
+      <div class="f2">
+        <div class="f"><label for="f-mhz">Frequência (MHz)</label><input id="f-mhz" type="number" min="1600" max="9000" step="100"></div>
+        <div class="f"><label for="f-ch">Canais</label><select id="f-ch"><option value="dual">Dual</option><option value="single">Single</option></select></div>
+      </div>
+      <div class="f2">
+        <div class="f"><label for="f-res">Resolução</label><select id="f-res"></select></div>
+        <div class="f"><label for="f-hz">Taxa (Hz)</label><input id="f-hz" type="number" min="30" max="540" step="1"></div>
+      </div>
+      <label class="chk"><input id="f-vrr" type="checkbox"> Monitor com G-SYNC / FreeSync</label>
+      <label class="chk"><input id="f-rebar" type="checkbox"> Resizable BAR ativado</label>
+      <label class="btn solid filebtn" for="f-scan">Importar scan (.json)</label>
+      <input id="f-scan" type="file" accept=".json,application/json" hidden>
+      <button class="btn" type="button" id="detect">Detectar só placa, tela e Hz</button>
+      <p class="hint" id="detect-msg">Abra o PresetCerto.exe no seu PC: ele lê processador, memória, placa, tela e jogos sozinho. Aqui no navegador, importe o arquivo do scan ou preencha os campos à mão.</p>
+    </div>
+  </details>
+
+  <section class="stage" aria-live="polite">
+    <input id="q" class="q" type="search" placeholder="Buscar jogo" aria-label="Buscar jogo" autocomplete="off">
+    <div id="games" class="games" role="listbox" aria-label="Jogos"></div>
+    <button type="button" class="more" id="more" aria-controls="games" aria-expanded="false" hidden></button>
+    <div id="result"></div>
+  </section>
+</main>
+
+<style>
+.q{width:100%;padding:10px 12px;margin-bottom:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:400 15px var(--body)}
+.games.few{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+@media (max-width:520px){.games.few{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.more{display:block;width:100%;padding:9px 12px;margin-bottom:16px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;font:600 12px var(--mono);letter-spacing:.06em}
+.more:hover{color:var(--ink);border-color:var(--ink)}
+.more[hidden]{display:none}
+.empty{grid-column:1/-1;color:var(--muted);font-size:14px;padding:6px 2px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.g{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:10px 12px;text-align:left;cursor:pointer;display:grid;gap:2px;min-width:0}
+.g b{font:700 15px/1.15 var(--body);overflow-wrap:anywhere}
+.g span{font:400 11px var(--mono);color:var(--muted);letter-spacing:.03em}
+.g:hover{border-color:var(--ink)}
+.g[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.g[aria-selected="true"] span{color:inherit;opacity:.7}
+.verdict{padding:20px;display:grid;gap:18px}
+.vh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:baseline}
+.vh h2{font:900 clamp(34px,6vw,56px)/.95 var(--display);letter-spacing:.01em;text-transform:uppercase}
+.vh .ctx{font:500 12px var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.big{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}
+.big .k{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.big .v{font:800 clamp(26px,4.2vw,40px)/1 var(--display);text-transform:uppercase}
+.big .fps .v{color:var(--signal)}
+.big .fps small{font:500 12px var(--mono);color:var(--muted);margin-left:6px}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.meters{grid-template-columns:minmax(0,1fr)}}
+.m .t{display:flex;justify-content:space-between;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.m .t b{color:var(--ink);font-weight:600}
+.m small{display:block;margin-top:5px;font:500 11px var(--mono);color:var(--muted)}
+.bar{height:8px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--c);transition:width .35s}
+.m.is-limit .t b::after{content:" · limita";color:var(--signal)}
+.flags{display:grid;gap:8px}
+.flag{display:flex;gap:10px;font-size:14px;padding:10px 12px;border-left:3px solid var(--w);background:color-mix(in srgb,var(--w) 8%,transparent);border-radius:0 6px 6px 0}
+.flag.warn{--w:var(--warn)} .flag.bad{--w:var(--bad)} .flag.ok{--w:var(--ok)}
+</style>
+<style>
+.sec{margin-top:16px;padding:0;overflow:hidden}
+.sec h3{padding:12px 16px;font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.sec h3 span{color:var(--muted);font-weight:500}
+.row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 54px;gap:4px 16px;padding:11px 16px;border-bottom:1px solid var(--line);align-items:baseline}
+.row:last-child{border-bottom:0}
+.row .n{font-weight:600;overflow-wrap:anywhere}
+.row .val{font:500 14px var(--mono);overflow-wrap:anywhere}
+.row .w{grid-column:2/3;font-size:13px;color:var(--muted)}
+.tag{font:600 10px var(--mono);letter-spacing:.06em;text-align:center;padding:2px 0;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+.tag.GPU{color:var(--gpu);border-color:var(--gpu)} .tag.CPU{color:var(--cpu);border-color:var(--cpu)} .tag.VRAM{color:var(--vram);border-color:var(--vram)}
+/* balão "onde ajustar" (popover nativo: Esc ou clique fora fecha) */
+.info{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:7px;padding:0;border:1px solid var(--muted);border-radius:50%;background:none;color:var(--muted);font:600 12px/1 var(--mono);cursor:pointer;vertical-align:1px;position:relative}
+.info::after{content:"";position:absolute;inset:-7px}
+.info:hover,.info:focus-visible,.info[aria-expanded="true"]{color:var(--signal);border-color:var(--signal)}
+.tip{position:fixed;inset:auto;margin:0;padding:0;width:min(380px,calc(100vw - 24px));overflow:visible;border:1px solid var(--signal);border-radius:8px;background:var(--panel);color:var(--ink);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.tip::before{content:"";position:absolute;left:var(--ax,20px);width:10px;height:10px;background:var(--panel);border:1px solid var(--signal);border-right:0;border-bottom:0;transform:translateX(-50%) rotate(45deg);top:-6px}
+.tip.up::before{top:auto;bottom:-6px;transform:translateX(-50%) rotate(225deg)}
+.tipin{max-height:var(--mh,60vh);overflow:auto;padding:14px 16px;font-size:14px;font-weight:400;line-height:1.5}
+.tipin h4{margin:0 0 10px;font-size:15px}
+.tipin h5{margin:12px 0 3px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--signal)}
+.tipin p{margin:3px 0}
+.tipin .path{font-weight:600}
+.tipin .path i{font-style:normal;color:var(--muted);padding:0 3px}
+.tipin .foot{margin-top:12px;padding-top:9px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+@media (max-width:640px){.row{grid-template-columns:minmax(0,1fr) 54px}.row .n{grid-column:1}.row .val{grid-column:1/3}.row .w{grid-column:1/3}.tag{grid-row:1;grid-column:2}}
+.res{width:100%;border-collapse:collapse;font:500 14px var(--mono)}
+.res td,.res th{padding:9px 16px;border-bottom:1px solid var(--line);text-align:left}
+.res th{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.res tr:last-child td{border-bottom:0}
+.res .cur td{background:color-mix(in srgb,var(--signal) 8%,transparent)}
+.scroll{overflow-x:auto}
+.notes{padding:14px 16px;display:grid;gap:8px;font-size:14px}
+.notes li{margin-left:18px}
+.notes ul{margin:0;padding:0;display:grid;gap:6px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.foot{margin-top:20px;font-size:12px;color:var(--muted);max-width:70ch}
+.btn.solid{background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
+.filebtn{display:block;text-align:center}
+.g .badge{font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
+.g[aria-selected="true"] .badge{color:inherit}
+.sep{grid-column:1/-1;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.kind{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;color:var(--muted)}
+.btn.solid:hover{filter:brightness(.92);background:var(--signal);color:var(--signal-ink)}
+</style>
+
+<style>
+/* Tema Cyber: neon, brilho e varredura */
+:root[data-theme="cyber"] body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,43,214,.16),transparent 60%),radial-gradient(800px 500px at -10% 30%,rgba(0,240,255,.12),transparent 60%),var(--paper)}
+:root[data-theme="cyber"] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgba(0,240,255,.035) 0 1px,transparent 1px 3px)}
+:root[data-theme="cyber"] .brand b{color:var(--gpu);text-shadow:0 0 12px var(--gpu),2px 0 var(--signal)}
+:root[data-theme="cyber"] .brand span{color:var(--vram)}
+:root[data-theme="cyber"] .panel{border-color:rgba(0,240,255,.28);box-shadow:0 0 0 1px rgba(255,43,214,.10),0 0 26px rgba(0,240,255,.07),inset 0 0 30px rgba(184,107,255,.05)}
+:root[data-theme="cyber"] .g{border-color:rgba(0,240,255,.3);transition:transform .15s,box-shadow .15s,border-color .15s}
+:root[data-theme="cyber"] .g:hover{border-color:var(--gpu);box-shadow:0 0 14px rgba(0,240,255,.45);transform:translateY(-2px)}
+:root[data-theme="cyber"] .g[aria-selected="true"]{background:linear-gradient(135deg,rgba(255,43,214,.28),rgba(0,240,255,.14));color:var(--ink);border-color:var(--signal);box-shadow:0 0 18px rgba(255,43,214,.6),inset 0 0 14px rgba(255,43,214,.25)}
+:root[data-theme="cyber"] .g[aria-selected="true"] b{text-shadow:0 0 8px var(--signal)}
+:root[data-theme="cyber"] .g[aria-selected="true"] span{color:var(--ink);opacity:.8}
+:root[data-theme="cyber"] .g .badge{text-shadow:0 0 8px var(--ok)}
+:root[data-theme="cyber"] .seg{border-color:rgba(0,240,255,.4);background:#0a0618}
+:root[data-theme="cyber"] .seg button{color:var(--muted);transition:color .15s,text-shadow .15s}
+:root[data-theme="cyber"] .seg button:hover{color:var(--gpu);text-shadow:0 0 8px var(--gpu)}
+:root[data-theme="cyber"] .seg button[aria-pressed="true"]{background:linear-gradient(90deg,var(--signal),var(--vram));color:#fff;box-shadow:0 0 16px rgba(255,43,214,.65);text-shadow:0 0 6px rgba(0,0,0,.45)}
+:root[data-theme="cyber"] .btn{border-color:var(--gpu);color:var(--gpu);position:relative;overflow:hidden;text-shadow:0 0 8px rgba(0,240,255,.7);box-shadow:0 0 10px rgba(0,240,255,.25),inset 0 0 10px rgba(0,240,255,.1);transition:box-shadow .15s,background .15s,color .15s}
+:root[data-theme="cyber"] .btn::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-20deg);pointer-events:none}
+:root[data-theme="cyber"] .btn:hover{background:var(--gpu);color:#04101a;box-shadow:0 0 22px var(--gpu);text-shadow:none}
+:root[data-theme="cyber"] .btn:hover::after{animation:cy-sweep .6s}
+:root[data-theme="cyber"] .btn.solid{background:var(--signal);border-color:var(--signal);color:var(--signal-ink);box-shadow:0 0 18px rgba(255,43,214,.6);text-shadow:none}
+:root[data-theme="cyber"] .btn.solid:hover{background:var(--signal);color:var(--signal-ink);filter:brightness(1.15);box-shadow:0 0 30px var(--signal)}
+@keyframes cy-sweep{to{left:160%}}
+:root[data-theme="cyber"] .vh h2{font-size:clamp(24px,4.4vw,40px);letter-spacing:.04em;line-height:1.05;text-shadow:0 0 14px rgba(0,240,255,.55),2px 0 rgba(255,43,214,.7),-2px 0 rgba(0,240,255,.5)}
+:root[data-theme="cyber"] .big .v{font-size:clamp(17px,2.4vw,24px);letter-spacing:.03em}
+:root[data-theme="cyber"] .big .fps .v{text-shadow:0 0 14px var(--signal)}
+:root[data-theme="cyber"] .bar{background:#1b1233}
+:root[data-theme="cyber"] .bar i{box-shadow:0 0 10px var(--c)}
+:root[data-theme="cyber"] .sec h3{color:var(--gpu);text-shadow:0 0 8px rgba(0,240,255,.5);border-bottom-color:rgba(255,43,214,.35)}
+:root[data-theme="cyber"] .tag{box-shadow:0 0 8px color-mix(in srgb,currentColor 45%,transparent)}
+:root[data-theme="cyber"] .row .val{color:#fff}
+:root[data-theme="cyber"] .f select,:root[data-theme="cyber"] .f input[type=number]{border-color:rgba(0,240,255,.35);background:#0a0618}
+:root[data-theme="cyber"] .f select:focus,:root[data-theme="cyber"] .f input[type=number]:focus{border-color:var(--gpu);box-shadow:0 0 12px rgba(0,240,255,.5);outline:none}
+:root[data-theme="cyber"] .rig summary{color:var(--signal);text-shadow:0 0 8px var(--signal)}
+:root[data-theme="cyber"] .flag{box-shadow:inset 3px 0 12px -6px var(--w)}
+:root[data-theme="cyber"] .sep{color:var(--vram);text-shadow:0 0 8px var(--vram)}
+@media (prefers-reduced-motion:reduce){:root[data-theme="cyber"] .btn:hover::after{animation:none}:root[data-theme="cyber"] .g:hover{transform:none}}
+</style>
+<script>
+/* ===================== DADOS ===================== */
+const TN=['Muito baixo','Baixo','Médio','Alto','Ultra'];
+const TEXN=['Baixa','Média','Alta','Ultra'];
+const TIER_COST=[0.62,0.7,0.82,1.0,1.45]; /* médias de testes medidos em 1080p */
+const UP={native:{g:1,p:1,l:'Desligado (nativo)'},quality:{g:1.35,p:.444,l:'Qualidade'},balanced:{g:1.55,p:.34,l:'Equilibrado'},performance:{g:1.8,p:.25,l:'Desempenho'}};
+
+/* idx: desempenho relativo em 1080p (RTX 4060 = 100). Valores aproximados.
+   "Laptop" no nome = versão de notebook: mais fraca que a de mesa e muda com a potência (W) liberada pelo fabricante. */
+const GPUS=[
+ ['gtx1060','GeForce GTX 1060 6 GB','nv',40,6,'gtx'],['gtx1650','GeForce GTX 1650','nv',33,4,'gtx'],['gtx1660s','GeForce GTX 1660 Super','nv',62,6,'gtx'],
+ ['rtx2060','GeForce RTX 2060','nv',72,6,'rtx20'],['rtx2060s','GeForce RTX 2060 Super','nv',85,8,'rtx20'],['rtx2070s','GeForce RTX 2070 Super','nv',105,8,'rtx20'],
+ ['rtx3050','GeForce RTX 3050 8 GB','nv',60,8,'rtx30'],['rtx3060','GeForce RTX 3060 12 GB','nv',86,12,'rtx30'],['rtx3060ti','GeForce RTX 3060 Ti','nv',107,8,'rtx30'],
+ ['rtx3070','GeForce RTX 3070','nv',122,8,'rtx30'],['rtx3080','GeForce RTX 3080 10 GB','nv',165,10,'rtx30'],
+ ['rtx4060','GeForce RTX 4060','nv',100,8,'rtx40'],['rtx4060ti','GeForce RTX 4060 Ti 8 GB','nv',121,8,'rtx40'],['rtx4060ti16','GeForce RTX 4060 Ti 16 GB','nv',121,16,'rtx40'],
+ ['rtx4070','GeForce RTX 4070','nv',165,12,'rtx40'],['rtx4070s','GeForce RTX 4070 Super','nv',190,12,'rtx40'],['rtx4070tis','GeForce RTX 4070 Ti Super','nv',240,16,'rtx40'],
+ ['rtx4080s','GeForce RTX 4080 Super','nv',300,16,'rtx40'],['rtx4090','GeForce RTX 4090','nv',430,24,'rtx40'],
+ ['rtx5060','GeForce RTX 5060','nv',122,8,'rtx50'],['rtx5060ti8','GeForce RTX 5060 Ti 8 GB','nv',135,8,'rtx50'],['rtx5060ti16','GeForce RTX 5060 Ti 16 GB','nv',135,16,'rtx50'],
+ ['rtx5070','GeForce RTX 5070','nv',198,12,'rtx50'],['rtx5070ti','GeForce RTX 5070 Ti','nv',260,16,'rtx50'],['rtx5080','GeForce RTX 5080','nv',330,16,'rtx50'],['rtx5090','GeForce RTX 5090','nv',520,32,'rtx50'],
+ ['rtx3060l','GeForce RTX 3060 Laptop 6 GB','nv',75,6,'rtx30'],['rtx4050l','GeForce RTX 4050 Laptop 6 GB','nv',75,6,'rtx40'],['rtx4060l','GeForce RTX 4060 Laptop 8 GB','nv',92,8,'rtx40'],
+ ['rtx4070l','GeForce RTX 4070 Laptop 8 GB','nv',118,8,'rtx40'],['rtx5060l','GeForce RTX 5060 Laptop 8 GB','nv',110,8,'rtx50'],['rtx5070l','GeForce RTX 5070 Laptop 8 GB','nv',122,8,'rtx50'],
+ ['rx6600','Radeon RX 6600','amd',80,8,'rdna2'],['rx6600xt','Radeon RX 6600 XT','amd',92,8,'rdna2'],['rx7600','Radeon RX 7600','amd',98,8,'rdna3'],
+ ['rx6700xt','Radeon RX 6700 XT','amd',125,12,'rdna2'],['rx7600xt','Radeon RX 7600 XT','amd',108,16,'rdna3'],['rx7700xt','Radeon RX 7700 XT','amd',152,12,'rdna3'],
+ ['rx7800xt','Radeon RX 7800 XT','amd',180,16,'rdna3'],['rx7900gre','Radeon RX 7900 GRE','amd',200,16,'rdna3'],['rx7900xt','Radeon RX 7900 XT','amd',240,20,'rdna3'],
+ ['rx9060xt','Radeon RX 9060 XT 16 GB','amd',140,16,'rdna4'],['rx9070','Radeon RX 9070','amd',240,16,'rdna4'],['rx9070xt','Radeon RX 9070 XT','amd',280,16,'rdna4'],
+ ['arca770','Intel Arc A770 16 GB','intel',90,16,'arc'],['arcb580','Intel Arc B580','intel',110,12,'arc']
+].map(([id,name,v,idx,vram,gen])=>({id,name,v,idx,vram,gen}));
+
+/* score relativo ao Ryzen 5 7600X = 100 (desempenho em jogos). Valores aproximados. */
+const CPUS=[
+ ['r5-3600','Ryzen 5 3600',52],['r5-5600','Ryzen 5 5600',76],['r5-5600x','Ryzen 5 5600X',79],['r7-5700x','Ryzen 7 5700X',80],['r7-5700x3d','Ryzen 7 5700X3D',98],['r7-5800x3d','Ryzen 7 5800X3D',105],
+ ['r5-7500f','Ryzen 5 7500F',94],['r5-7600','Ryzen 5 7600',96],['r5-7600x','Ryzen 5 7600X',100],['r5-9600x','Ryzen 5 9600X',108],['r7-7700','Ryzen 7 7700',108],['r7-7800x3d','Ryzen 7 7800X3D',131],
+ ['r9-7950x3d','Ryzen 9 7950X3D',131],['r7-9800x3d','Ryzen 7 9800X3D',146],
+ ['i5-8400','Core i5-8400',40],['i5-9600kf','Core i5-9600KF',50],['i5-10400f','Core i5-10400F',58],['i7-10700k','Core i7-10700K',70],['i5-12400f','Core i5-12400F',80],
+ ['i5-12600k','Core i5-12600K',95],['i7-12700k','Core i7-12700K',100],['i5-13400f','Core i5-13400F',84],['i5-14400f','Core i5-14400F',86],['i5-13600k','Core i5-13600K',107],['i5-14600k','Core i5-14600K',110],
+ ['i7-13700k','Core i7-13700K',115],['i7-14700k','Core i7-14700K',119],['i9-14900k','Core i9-14900K',122],['cu5-245k','Core Ultra 5 245K',104],['cu7-265k','Core Ultra 7 265K',110]
+].map(([id,name,score])=>({id,name,score}));
+
+const RES=[['1920x1080',2.07],['2560x1080',2.76],['2560x1440',3.69],['3440x1440',4.95],['3840x1600',6.14],['5120x1440',7.37],['3840x2160',8.29]]
+  .map(([id,mp])=>({id,mp,label:id.replace('x','×')}));
+
+/* ---------- helpers de linha ---------- */
+const S=(g,n,v,w,i)=>({g,n,v,w,i:i||'—'});
+const T=a=>c=>a[c.t];                       /* valor por preset */
+const TX=c=>c.texName;                       /* textura escolhida pela VRAM */
+const NV=(v)=>c=>c.nv?v:null;               /* só em placa NVIDIA */
+const CAP=c=>c.capTxt;
+const RESV=c=>c.resName+' (nativa)';
+const UPV=c=>c.upLabel;
+const FG=c=>c.fgText;
+const VID=(modo,why)=>[S('Vídeo','Modo de tela',modo,why),S('Vídeo','Resolução',RESV,'Use a nativa.','GPU')];
+const UPR=w=>S('Vídeo','Upscaling',UPV,w||'Ganha FPS com pouca perda de nitidez.','GPU');
+const FGR=S('Vídeo','Geração de quadros',FG,'Só vale com base acima de 55 FPS e VRAM sobrando.','VRAM');
+const REFLEX=S('Vídeo','NVIDIA Reflex',NV('Ligado'),'Reduz a latência de entrada.');
+const VSY=S('Vídeo','V-Sync',c=>c.vrr?'Desligado (use o do painel da placa)':'Ligado','Evita rasgos de imagem.');
+const LIM=S('Vídeo','Limite de FPS',CAP,'');
+
+/* ---------- jogos ----------
+ need: índice de GPU efetivo (1080p, RTX 4060 = 100, escalado pela resolução) necessário para 60 FPS no preset Alto, nativo.
+ cpuNeed: score de CPU para 60 FPS. sens: sensibilidade à memória RAM.
+ vram: GB que só o jogo usa por textura [baixa, média, alta, ultra] em 1440p nativo, sem ray tracing (o sistema entra à parte: sysVram).
+ rx: quanto a resolução pesa neste jogo (1 = média). amd: fator medido em Radeon RX 6000/7000. compNative: sem upscaler no Competitivo.
+ texPreset: a textura vem junto do preset. texn: nomes de textura do jogo. pk: rótulo no lugar de "Preset". */
+const GAMES=[
+{id:'diablo4',name:'Diablo IV',genre:'ARPG · Blizzard',kind:'aaa',tc:[.74,.80,.87,1,1.18],tn:['Baixo','Baixo','Médio','Alto','Ultra'],base:'med',need:29,cpuNeed:37,sens:.6,vram:[3.5,5,6.4,9.3],tb:75,
+ rows:[
+  S('Vídeo','Modo de tela','Janela sem bordas','Alt-tab rápido e G-SYNC funcionando.'),
+  S('Vídeo','Resolução',RESV,'Use sempre a nativa; ganhe FPS pelo upscaler, não por resolução menor.','GPU'),
+  S('Vídeo','Escala de resolução','100%','Deixe em 100% e use o upscaler.','GPU'),
+  S('Vídeo','Upscaling',UPV,'Gera FPS com perda pequena de nitidez.','GPU'),
+  S('Vídeo','NVIDIA Reflex',NV('Ligado'),'Reduz a latência de entrada.'),
+  S('Vídeo','Geração de quadros',FG,'Só vale com base acima de 55 FPS e VRAM sobrando.','VRAM'),
+  S('Vídeo','FPS máximo (primeiro plano)',CAP,'Mantém o G-SYNC ativo e a GPU mais fria.'),
+  S('Vídeo','FPS máximo (segundo plano)','30','Alivia a GPU com o jogo minimizado.'),
+  S('Gráficos','Qualidade das texturas',TX,'A escolha segue a VRAM disponível, não o preset.','VRAM'),
+  S('Gráficos','Filtragem anisotrópica','16x','Custo desprezível, ganha nitidez no chão.'),
+  S('Gráficos','Qualidade de sombras',T(['Baixa','Baixa','Média','Alta','Alta']),'Sombras custam FPS e pouco se nota no meio da ação.','GPU'),
+  S('Gráficos','Qualidade de shaders',T(['Baixa','Baixa','Média','Alta','Alta']),'Sobe conforme a folga da GPU.','GPU'),
+  S('Gráficos','Qualidade da neblina',T(['Baixa','Baixa','Baixa','Média','Alta']),'Neblina volumétrica é cara.','GPU'),
+  S('Gráficos','Profundidade de campo','Desligada','Ganha FPS e clareza.','GPU'),
+  S('Gráficos','Resolução dinâmica','Desligada','Evita variação de nitidez.'),
+  S('Gráficos','Ray tracing / partículas com RT',c=>c.gpuIdx>=240?'Opcional':'Desligado','Pesa na GPU e na CPU e consome VRAM.','CPU')
+ ],
+ notes:['Em cada área nova o jogo compila shaders: pequenos engasgos na primeira vez são normais.','Eventos com muita gente na tela pesam mais na CPU do que na GPU.']},
+
+{id:'bg3',name:"Baldur's Gate 3",genre:'RPG · Larian',kind:'aaa',tc:[.70,.78,.88,1,1.02],tn:['Baixo','Baixo','Médio','Alto','Ultra'],base:'med',need:61,cpuNeed:52,sens:.9,vram:[3.5,4.7,6.2,8],tb:60,tq:60,
+ rows:[
+  S('Vídeo','API gráfica','DirectX 11','A Larian recomenda DX11 como padrão estável. Teste Vulkan só se quiser mais FPS.'),
+  S('Vídeo','Modo de tela','Sem bordas / tela cheia','Qualquer um funciona com G-SYNC.'),
+  S('Vídeo','Resolução',RESV,'Use a nativa.','GPU'),
+  S('Vídeo','Antialiasing / upscaling',c=>c.up==='native'?(c.nv?'TAA (ou DLAA)':'TAA'):c.upLabel,'TAA fica melhor sem upscaler; com folga curta use DLSS/FSR.','GPU'),
+  S('Vídeo','Limite de FPS',CAP,'Use o limite do painel da placa.'),
+  S('Gráficos','Qualidade das texturas',TX,'Ultra é seguro com 12 GB ou mais de VRAM.','VRAM'),
+  S('Gráficos','Qualidade dos modelos',T(['Baixa','Média','Alta','Alta','Alta']),'','CPU'),
+  S('Gráficos','Distância de detalhe',T(['Baixa','Média','Média','Alta','Alta']),'','CPU'),
+  S('Gráficos','Distância de instâncias',T(['Baixa','Baixa','Média','Alta','Alta']),'Pesa na CPU em áreas com muita vegetação.','CPU'),
+  S('Gráficos','Multidões dinâmicas','Ligado (desligue se cair no Ato 3)','O Ato 3 (cidade) é onde a CPU aperta.','CPU'),
+  S('Gráficos','Sombras',T(['Baixa','Baixa','Média','Média','Alta']),'Média é o melhor custo-benefício.','GPU'),
+  S('Gráficos','Nuvens',T(['Baixa','Baixa','Média','Média','Alta']),'','GPU'),
+  S('Gráficos','Neblina',T(['Baixa','Baixa','Baixa','Média','Alta']),'Quase nenhuma diferença visual: baixe se faltar FPS.','GPU'),
+  S('Gráficos','Profundidade de campo / God rays / Bloom',c=>c.t>=4?'Ligados':'Desligados','Os que mais devolvem FPS sem perder textura nem modelos.','GPU')
+ ],
+ notes:['É um jogo por turnos: priorize qualidade e estabilidade, 60 FPS bastam.','Se algum dia o jogo travar no Ato 3, o gargalo costuma ser a CPU, não a placa.']},
+
+{id:'kcd2',name:'Kingdom Come: Deliverance II',genre:'RPG · Warhorse',kind:'aaa',tc:[.63,.70,.82,1,1.38],tn:['Baixo','Baixo','Médio','Alto','Ultra'],base:'med',fg:false,amd:.82,need:77,cpuNeed:55,sens:.8,vram:[4,5,6,7.2],tb:70,tq:55,
+ rows:[
+  S('Vídeo','Modo de tela','Tela cheia','Ou sem bordas; ambos funcionam com G-SYNC.'),
+  S('Vídeo','Resolução',RESV,'Use a nativa.','GPU'),
+  S('Vídeo','Tecnologia de escala',c=>c.nv?(c.up==='native'?'DLAA / desligado':'DLSS '+UP[c.up].l):(c.up==='native'?'Desligado':'FSR '+UP[c.up].l),'No NVIDIA App, force o modelo Transformer (DLSS 4): menos tremida nas árvores.','GPU'),
+  S('Vídeo','Geração de quadros',FG,'Só com base alta e VRAM sobrando.','VRAM'),
+  S('Vídeo','Campo de visão horizontal','95','Melhor visão em tela ultrawide sem distorcer.'),
+  S('Vídeo','Desfoque de movimento','Desligado','Mais clareza ao girar a câmera.'),
+  S('Vídeo','Limite de FPS',CAP,''),
+  S('Gráficos','Qualidade geral',T(['Baixa','Baixa','Média','Alta','Ultra']),'Ponto de partida; ajuste os itens abaixo.','GPU'),
+  S('Gráficos','Texturas',TX,'Com 8 GB o Ultra fica no limite; com 10 GB ou mais, sobra.','VRAM'),
+  S('Gráficos','Sombras',T(['Baixa','Baixa','Média','Alta','Alta']),'Um dos itens mais caros.','GPU'),
+  S('Gráficos','Qualidade de shaders',T(['Média','Média','Média','Alta','Ultra']),'','GPU'),
+  S('Gráficos','Vegetação / distância de objetos',T(['Baixa','Baixa','Média','Alta','Alta']),'Pesa na CPU em áreas abertas.','CPU'),
+  S('Gráficos','Pós-processamento',T(['Baixa','Média','Média','Alta','Alta']),'','GPU')
+ ],
+ notes:['É um jogo pesado para a CPU: mexer só nos gráficos não resolve queda em cidades.','Se você joga o primeiro Kingdom Come, as mesmas escolhas valem com folga: ele é bem mais leve.']},
+
+{id:'bf6',name:'Battlefield 6',genre:'Shooter · DICE',kind:'competitive',tc:[.755,.79,.83,1,1.46],tn:['Baixo','Baixo','Médio','Alto','Overkill'],base:'med',need:65,cpuNeed:35,sens:.7,vram:[4.9,6.2,7,7.9],
+ rows:[
+  S('Vídeo','Modo de tela','Tela cheia','Menor latência.'),
+  S('Vídeo','Resolução',RESV,'Use a nativa.','GPU'),
+  S('Vídeo','Upscaling',c=>c.nv?(c.up==='native'?'DLSS desligado':'DLSS '+UP[c.up].l):(c.up==='native'?'Desligado':'FSR '+UP[c.up].l),'O modelo Transformer já vem como padrão nas placas RTX.','GPU'),
+  S('Vídeo','NVIDIA Reflex',NV('Ligado + Boost'),'Menor latência de entrada.'),
+  S('Vídeo','Geração de quadros',FG,'Em shooter online evite: soma latência.','VRAM'),
+  S('Vídeo','Limite de FPS',CAP,''),
+  S('Gráficos','Qualidade das texturas',TX,'Com 8 GB, Alta já ocupa quase toda a placa e Ultra não cabe. Se engasgar com o tempo de partida, desça uma.','VRAM'),
+  S('Gráficos','Filtragem de textura','Alta','Custo mínimo.'),
+  S('Gráficos','Qualidade de iluminação',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Iluminação global / SSAO',T(['Desligada','Baixa','Baixa','Média','Alta']),'Os itens que mais custam e menos importam em partida.','GPU'),
+  S('Gráficos','Qualidade de sombras',T(['Baixa','Baixa','Média','Média','Alta']),'','GPU'),
+  S('Gráficos','Efeitos',T(['Baixa','Baixa','Média','Média','Alta']),'Menos fumaça também ajuda a enxergar alvos.','GPU'),
+  S('Gráficos','Vegetação rasteira',c=>c.goal==='comp'?'Baixa':'Média','Menos mato ajuda a enxergar alvos.','GPU'),
+  S('Gráficos','Pós-processamento',T(['Baixa','Baixa','Baixa','Média','Alta']),'','GPU'),
+  S('Gráficos','Objetos de alta fidelidade',c=>c.cpuHeadroom?'Alta':'Média','Com CPU sobrando, deixe alto.','CPU'),
+  S('Gráficos','Desfoque / grão / vinheta','Desligados','Mais clareza.')
+ ],
+ notes:['O jogo avisa na própria tela qual componente cada opção pesa (CPU, GPU, VRAM): use isso para decidir.']},
+
+{id:'bf2042',name:'Battlefield 2042',genre:'Shooter · DICE',kind:'competitive',base:'est',tn:['Baixo','Baixo','Médio','Alto','Ultra'],need:58,cpuNeed:50,sens:.9,vram:[3,4.5,6.5,8.5],
+ rows:[
+  S('Vídeo','Modo de tela','Tela cheia','Menor latência.'),
+  S('Vídeo','Resolução',RESV,'Use a nativa.','GPU'),
+  S('Vídeo','Upscaling',c=>c.nv?(c.up==='native'?'DLSS desligado':'DLSS '+UP[c.up].l):(c.up==='native'?'Desligado':'FSR '+UP[c.up].l),'','GPU'),
+  S('Vídeo','NVIDIA Reflex',NV('Ligado + Boost'),''),
+  S('Vídeo','Limite de FPS',CAP,''),
+  S('Gráficos','Qualidade das texturas',TX,'','VRAM'),
+  S('Gráficos','Filtragem de textura','Ultra','Custo quase zero.'),
+  S('Gráficos','Qualidade de iluminação',T(['Baixa','Baixa','Baixa','Média','Alta']),'Um dos itens que mais pesam.','GPU'),
+  S('Gráficos','Qualidade de efeitos',T(['Baixa','Baixa','Média','Média','Alta']),'','GPU'),
+  S('Gráficos','Qualidade de malha',T(['Baixa','Baixa','Baixa','Média','Alta']),'','CPU'),
+  S('Gráficos','Qualidade de terreno',T(['Baixa','Média','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Pós-processamento','Baixa','','GPU'),
+  S('Gráficos','Ray tracing (oclusão ambiente)','Desligado','Pesa muito e atrapalha a leitura.','GPU'),
+  S('Gráficos','Desfoque / grão / vinheta / distorção','Desligados','')
+ ],
+ notes:['Os modos de 128 jogadores pesam na CPU: com 6 núcleos o teto costuma ser a CPU, não a placa.','Se o FPS não muda ao baixar gráficos, é a CPU limitando.']},
+
+{id:'warzone',name:'Call of Duty: Warzone',genre:'Battle royale · Activision',kind:'competitive',base:'est',tn:['Baixo','Baixo','Médio','Alto','Ultra'],need:60,cpuNeed:45,sens:.8,vram:[3.8,4.8,6.3,7.8],
+ rows:[
+  S('Vídeo','Modo de tela','Tela cheia exclusiva','Menor latência. Use sem bordas só se alternar de janela for prioridade.'),
+  S('Vídeo','Resolução de renderização','100','Abaixo de 100 borra a imagem.','GPU'),
+  S('Vídeo','Resolução dinâmica','Desligada',''),
+  S('Vídeo','Upscaling',c=>c.nv?(c.up==='native'?'Desligado':'DLSS '+UP[c.up].l):(c.up==='native'?'Desligado':'FSR '+UP[c.up].l),'','GPU'),
+  S('Vídeo','NVIDIA Reflex',NV('Ligado + Boost'),'Menor latência de entrada.'),
+  S('Vídeo','Geração de quadros','Desligada','Soma latência: ruim em tiroteio.'),
+  S('Vídeo','Limite de FPS personalizado',CAP,''),
+  S('Vídeo','V-Sync','Desligado','Com G-SYNC use o V-Sync do painel da placa.'),
+  S('Gráficos','Resolução de textura',TX,'Depende da VRAM.','VRAM'),
+  S('Gráficos','Filtro de textura','Normal ou Alto','Nitidez do chão a distância, custo baixo.'),
+  S('Gráficos','Qualidade de sombras','Baixa','Mantenha baixa, não desligada.','GPU'),
+  S('Gráficos','Partículas e efeitos',T(['Baixa','Baixa','Baixa','Média','Alta']),'Menos clutter ajuda a ver alvos.','GPU'),
+  S('Gráficos','Oclusão de ambiente / reflexos em tela','Desligados','Custam FPS sem ajudar na partida.','GPU'),
+  S('Gráficos','Desfoque de movimento','Desligado','')
+ ],
+ notes:['Prefira um limite de FPS que a máquina segure nos tiroteios a um pico que só aparece em área vazia.']},
+
+{id:'pubg',name:'PUBG: Battlegrounds',genre:'Battle royale · Krafton',kind:'competitive',tc:[.5,.63,.78,1,1.2],tn:['Muito baixo','Baixo','Médio','Alto','Ultra'],base:'med',fg:false,need:33,cpuNeed:40,sens:.8,vram:[2.5,3.5,5,6.5],
+ rows:[
+  S('Vídeo','Modo de tela','Tela cheia','Menor latência.'),
+  S('Vídeo','Resolução',RESV,'Use a nativa.','GPU'),
+  S('Vídeo','Escala de renderização','100','Abaixo disso borra a imagem.','GPU'),
+  S('Vídeo','Upscaling',UPV,'Só aparece com o antialiasing em Média ou mais.','GPU'),
+  S('Vídeo','Limite de FPS (jogo)',c=>String(c.capNum),'Use o teto do monitor ou o do painel.'),
+  S('Vídeo','NVIDIA Reflex',NV('Ligado, se aparecer no menu'),''),
+  S('Vídeo','Campo de visão (primeira pessoa)','103','Mais visão lateral.'),
+  S('Vídeo','Sincronização vertical','Desligada','Com G-SYNC use o V-Sync do painel.'),
+  S('Gráficos','Qualidade geral (preset)','Personalizado','Veja os itens abaixo.'),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Antialiasing',c=>c.up!=='native'&&c.t<2?'Média':['Muito baixa','Baixa','Média','Alta','Alta'][c.t],'Um dos mais caros.','GPU'),
+  S('Gráficos','Pós-processamento',T(['Muito baixa','Muito baixa','Muito baixa','Baixa','Média']),'O outro mais caro.','GPU'),
+  S('Gráficos','Sombras',T(['Muito baixa','Muito baixa','Baixa','Média','Alta']),'','GPU'),
+  S('Gráficos','Efeitos',T(['Muito baixa','Muito baixa','Baixa','Média','Média']),'','GPU'),
+  S('Gráficos','Folhagem','Muito baixa','Menos arbusto, mais visibilidade.','GPU'),
+  S('Gráficos','Distância de visão','Alta','Em geral a única que vale deixar alta.','CPU'),
+  S('Gráficos','Nitidez / desfoque de movimento','Desligados','')
+ ],
+ notes:['Em PUBG o ganho vem de baixar os itens de sombra e pós-processamento e manter a visão de longe alta.']},
+
+{id:'conan',name:'Conan Exiles',genre:'Sobrevivência · Funcom',kind:'aaa',base:'est',need:81,cpuNeed:60,sens:.9,vram:[3.5,5,6.5,8.5],tb:60,tq:50,
+ rows:[
+  S('Vídeo','Modo de tela','Tela cheia','Mais FPS e menos engasgo neste jogo.'),
+  S('Vídeo','Resolução',RESV,'Use a nativa.','GPU'),
+  S('Vídeo','Upscaling',c=>c.nv?(c.up==='native'?'DLSS desligado':'DLSS '+UP[c.up].l):(c.up==='native'?'Desligado':'FSR '+UP[c.up].l),'No Enhanced (Unreal Engine 5) o upscaler é quase obrigatório em 8 GB.','GPU'),
+  S('Vídeo','Geração de quadros',FG,'Só com base acima de 55 FPS e VRAM sobrando.','VRAM'),
+  REFLEX,
+  S('Vídeo','Limite de FPS',CAP,'Estabilidade vale mais que pico.'),
+  S('Gráficos','Qualidade geral (preset)',T(['Baixa','Baixa','Média','Alta','Épica']),'Os nomes dos itens abaixo podem variar na sua versão.','GPU'),
+  S('Gráficos','Texturas',TX,'O Enhanced passa de 7 GB em 1080p no Ultra.','VRAM'),
+  S('Gráficos','Iluminação global (Lumen)',T(['Baixa','Baixa','Média','Alta','Alta']),'O item mais caro do Enhanced.','GPU'),
+  S('Gráficos','Sombras virtuais',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Reflexos',T(['Baixa','Baixa','Média','Média','Alta']),'','GPU'),
+  S('Gráficos','Folhagem / distância de visão',T(['Baixa','Baixa','Média','Alta','Alta']),'','CPU'),
+  S('Gráficos','Efeitos e pós-processamento',T(['Baixa','Baixa','Média','Média','Alta']),'','GPU')
+ ],
+ notes:['Bases grandes derrubam o FPS por CPU: cada objeto e thrall conta. Gráficos mais baixos não resolvem isso.','Se o seu jogo ainda é a versão antiga (DX11), ele é bem mais leve que estes números.']},
+
+{id:'dragonwilds',name:'RuneScape: Dragonwilds',genre:'Sobrevivência · Jagex',kind:'aaa',tn:['Muito baixa','Baixa','Média','Alta','Épica'],base:'est',texPreset:true,texn:['Baixa','Média','Alta','Épica'],need:85,cpuNeed:55,sens:.8,vram:[5,6.3,7.3,8.3],tb:60,tq:50,
+ rows:[
+  S('Vídeo','Qualidade (preset)',T(['Muito baixa','Baixa','Média','Alta','Épica']),'O menu só tem preset, upscaling e geração de quadros.','GPU'),
+  S('Vídeo','Resolução','Nativa do monitor','',''),
+  S('Vídeo','Upscaling',UPV,'Reduz a carga e o uso de VRAM ao mesmo tempo.','GPU'),
+  S('Vídeo','Geração de quadros',FG,'Só se a base já passar de 55 FPS.','VRAM'),
+  S('Vídeo','Limite de FPS',c=>c.capNum+' ou Dinâmico','Abaixo do refresh, para a GPU não trabalhar à toa.')
+ ],
+ notes:['É Unreal Engine 5 com Lumen e Nanite: usa até ~8 GB de VRAM em 1080p e 1440p. Em placas de 8 GB prefira Média com upscaling. As texturas vêm junto do preset: por isso ele também segue a VRAM.','Limitar o FPS e usar upscaling reduzem a carga e o calor da GPU.']},
+
+{id:'fc24',name:'EA Sports FC 24 (FIFA 24)',genre:'Esporte · EA',kind:'light',need:20,cpuNeed:24,sens:.5,vram:[2,2.5,3,4],noUp:true,
+ rows:[
+  S('Vídeo','Modo de tela','Tela cheia sem bordas','Os nomes dos itens variam por versão.'),
+  S('Vídeo','Resolução',c=>'2560×1440 se o jogo não preencher a tela ultrawide','O jogo pode mostrar barras laterais em 21:9. Isso é limitação do jogo, não do seu PC.'),
+  S('Vídeo','Qualidade gráfica',T(['Baixa','Média','Alta','Alta','Alta']),'O jogo é leve para a sua placa.','GPU'),
+  S('Vídeo','Antialiasing','Alto','Sobra desempenho para suavizar serrilhados.','GPU'),
+  VSY,
+  S('Vídeo','Limite de FPS',CAP,'Se o FPS não passar de 60, é um limite do próprio jogo.')
+ ],
+ notes:['Pouco exige da placa de vídeo. O que mais importa é a estabilidade.']},
+
+{id:'stardew',name:'Stardew Valley',genre:'Simulação · ConcernedApe',kind:'light',need:2,cpuNeed:4,sens:.1,vram:[.5,.5,.6,.6],cap:60,noUp:true,
+ rows:[
+  S('Vídeo','Modo de tela','Janela sem bordas','Alt-tab fácil.'),
+  S('Vídeo','Nível de zoom','100% a 125%','Em ultrawide, 100% mostra mais mapa.'),
+  S('Vídeo','Escala da interface','100%','Ajuste só pelo conforto de leitura.'),
+  VSY,
+  S('Vídeo','Limite de FPS',c=>'60 (padrão do jogo)','O jogo roda a 60 FPS por design.')
+ ],
+ notes:['O jogo é leve para qualquer PC. Não há ganho em mexer em gráficos.']},
+
+/* ---------- jogos de destaque de 2025 e 2026 ----------
+ base: 'med' = calibrado com testes medidos em uma ou mais placas; 'est' = estimativas de terceiros ou medidas indiretas.
+ cap: limite de FPS do próprio jogo. tc: custo de cada preset, quando foge do padrão. fg:false = jogo sem geração de quadros. */
+{id:'cs2',name:'Counter-Strike 2',genre:'Shooter tático · Valve',kind:'competitive',need:25,cpuNeed:20,sens:.8,vram:[2,3,4,5.5],tb:160,tq:120,noUp:true,base:'med',texn:['Baixa','Média','Alta','Alta'],tc:[.55,.63,.77,1,1.7],
+ rows:[...VID('Tela cheia','Menor latência.'),REFLEX,LIM,
+  S('Gráficos','Antialiasing multiamostragem',T(['Nenhum','2x MSAA','4x MSAA','4x MSAA','8x MSAA']),'Sem ele, inimigos distantes ficam serrilhados.','GPU'),
+  S('Gráficos','Qualidade global das sombras',T(['Baixa','Média','Alta','Alta','Muito alta']),'Sombras altas denunciam inimigos atrás de cantos.','GPU'),
+  S('Gráficos','Aumentar contraste dos jogadores','Ativado','Destaca o inimigo do cenário.'),
+  S('Gráficos','Detalhe de modelos e texturas',c=>c.texName.replace(/a$/,'o'),'O jogo vai só até Alto.','VRAM'),
+  S('Gráficos','Detalhe dos shaders',T(['Baixo','Baixo','Baixo','Alto','Alto']),'','GPU'),
+  S('Gráficos','Detalhe das partículas',T(['Baixo','Baixo','Baixo','Médio','Alto']),'','GPU'),
+  S('Gráficos','Oclusão de ambiente',T(['Desativada','Desativada','Desativada','Média','Alta']),'','GPU'),
+  S('Gráficos','FidelityFX Super Resolution','Desativado','Borra alvos distantes; sobra desempenho.','GPU')],
+ notes:['Fumaças e tiroteios derrubam o FPS bem abaixo da média: por isso vale ter folga.','Muitos jogadores usam 4:3 esticado (1280×960) por preferência; não é necessário para ter FPS.']},
+
+{id:'valorant',name:'VALORANT',genre:'Shooter tático · Riot',kind:'competitive',need:13,cpuNeed:20,sens:.8,vram:[1.5,2,2.5,3],tb:160,tq:160,noUp:true,base:'med',texn:['Baixa','Média','Alta','Alta'],tn:['Baixo','Baixo','Médio','Alto','Alto'],
+ rows:[...VID('Tela cheia','Menor latência.'),REFLEX,LIM,
+  S('Gráficos','Renderização multithread','Ligada','Importante para o processador.','CPU'),
+  S('Gráficos','Qualidade do material',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Qualidade da textura',TX,'','VRAM'),
+  S('Gráficos','Qualidade dos detalhes',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Antialiasing',T(['Nenhum','MSAA 2x','MSAA 4x','MSAA 4x','MSAA 4x']),'','GPU'),
+  S('Gráficos','Vinheta / bloom / distorção','Desligados','Mais clareza.')],
+ notes:['Quem limita o FPS é quase sempre o processador, não a placa.','O jogo não preenche telas 21:9: aparecem barras laterais.']},
+
+{id:'fortnite',name:'Fortnite',genre:'Battle royale · Epic',kind:'competitive',need:40,tc:[.5,.7,.82,1,2],compNative:true,cpuNeed:30,sens:.8,vram:[3,4.3,5.7,7.3],base:'est',tn:['Baixo','Baixo','Médio','Alto','Épico'],
+ rows:[...VID('Tela cheia','Menor latência.'),
+  S('Vídeo','Modo de renderização',c=>c.goal==='comp'?'Desempenho':'DirectX 12','O modo Desempenho dá mais FPS, com visual mais simples.','GPU'),
+  UPR('No modo Desempenho não use DLSS nem FSR: deixe a Resolução 3D em 100%.'),REFLEX,LIM,
+  S('Gráficos','Distância de visão',T(['Média','Média','Longe','Longe','Épica']),'','CPU'),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Sombras',T(['Desligadas','Desligadas','Baixas','Médias','Altas']),'','GPU'),
+  S('Gráficos','Iluminação global',T(['Desligada','Desligada','Oclusão de ambiente','Oclusão de ambiente','Lumen Alto']),'O item mais caro.','GPU'),
+  S('Gráficos','Geometria virtual (Nanite)',T(['Desligada','Desligada','Desligada','Desligada','Ligada']),'','GPU'),
+  S('Gráficos','Efeitos e pós-processamento',T(['Baixos','Baixos','Baixos','Médios','Altos']),'','GPU')],
+ notes:['Não use o preset pronto Alto ou Épico do jogo: ele pode ligar Lumen e Nanite e cortar o FPS pela metade. Ajuste item por item, como na lista.','As primeiras partidas após uma atualização engasgam enquanto o jogo compila shaders.']},
+
+{id:'apex',name:'Apex Legends',genre:'Battle royale · Respawn',kind:'competitive',need:30,cpuNeed:25,sens:.8,vram:[2.5,4,5.5,7],tb:120,tq:100,noUp:true,cap:300,base:'med',tn:['Baixo','Baixo','Médio','Alto','Ultra'],
+ rows:[...VID('Tela cheia','Menor latência.'),REFLEX,LIM,
+  S('Gráficos','Antialiasing','TSAA','Sem ele a imagem fica serrilhada.','GPU'),
+  S('Gráficos','Orçamento de streaming de texturas',TX,'Escolha pelo valor em GB mais próximo da sua VRAM livre.','VRAM'),
+  S('Gráficos','Filtragem de textura','Anisotrópica 4x ou mais','Custo mínimo.'),
+  S('Gráficos','Oclusão de ambiente',T(['Desligada','Desligada','Baixa','Média','Alta']),'','GPU'),
+  S('Gráficos','Sombras do sol / pontuais',T(['Baixas','Baixas','Baixas','Altas','Altas']),'','GPU'),
+  S('Gráficos','Luz volumétrica',T(['Desligada','Desligada','Desligada','Ligada','Ligada']),'','GPU'),
+  S('Gráficos','Detalhe de efeitos',T(['Baixo','Baixo','Baixo','Médio','Alto']),'','GPU'),
+  S('Gráficos','Ragdolls',T(['Baixos','Baixos','Baixos','Médios','Altos']),'','CPU')],
+ notes:['O jogo não tem preset pronto: ajuste item por item. A medida usada foi no campo de tiro; em partida o FPS cai um pouco.','O motor do jogo não passa de 300 FPS.']},
+
+{id:'rivals',name:'Marvel Rivals',genre:'Hero shooter · NetEase',kind:'competitive',need:68,cpuNeed:42,sens:.9,vram:[3.5,4.8,5.8,7.2],base:'est',tn:['Baixo','Baixo','Médio','Alto','Ultra'],
+ rows:[...VID('Tela cheia','Menor latência.'),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Iluminação global',T(['SSGI baixa','SSGI baixa','SSGI baixa','SSGI alta','Lumen']),'O Lumen é o item mais caro do jogo.','GPU'),
+  S('Gráficos','Reflexos',T(['Em tela','Em tela','Em tela','Em tela','Lumen']),'','GPU'),
+  S('Gráficos','Detalhe dos modelos',T(['Baixo','Baixo','Médio','Alto','Ultra']),'Pesa na CPU quando há destruição.','CPU'),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Sombras / folhagem',T(['Baixa','Baixa','Baixa','Média','Alta']),'','GPU'),
+  S('Gráficos','Efeitos / pós-processamento',T(['Baixo','Baixo','Baixo','Médio','Alto']),'','GPU')],
+ notes:['Lutas com muitas habilidades e cenário destruído derrubam o FPS por causa do processador.']},
+
+{id:'wardogs',name:'WARDOGS',genre:'Shooter em larga escala · Bulkhead',kind:'competitive',need:72,tb:75,tq:60,cpuNeed:52,sens:.8,vram:[4,5.3,6.6,8.3],base:'est',tn:['Potato','Baixo','Médio','Alto','Overkill'],
+ rows:[...VID('Tela cheia','Teste sem bordas se houver engasgos.'),UPR('Use o Qualidade primeiro; desça só se precisar.'),FGR,REFLEX,LIM,
+  S('Gráficos','Iluminação global',T(['Desligada','Desligada','Baixa','Média','Alta']),'O item que mais devolve FPS.','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Baixas','Médias','Altas']),'','GPU'),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Detalhe de malha','Médio','','GPU'),
+  S('Gráficos','Pós-processamento',T(['Baixo','Baixo','Baixo','Baixo','Médio']),'','GPU'),
+  S('Gráficos','Distância de visão',T(['Média','Média','Média','Alta','Alta']),'Ajuda a ver longe, mas pesa na CPU.','CPU')],
+ notes:['Está em acesso antecipado: o desempenho pode mudar a cada atualização.','Partidas com 100 jogadores pesam no processador.']},
+
+{id:'arc',name:'ARC Raiders',genre:'Extração · Embark',kind:'competitive',tc:[.44,.60,.77,1,1.48],tq:70,need:65,cpuNeed:42,sens:.7,vram:[3.8,4.8,5.4,5.9],base:'med',texn:['Baixa','Média','Alta','Épica'],tn:['Baixo','Baixo','Médio','Alto','Épico'],
+ rows:[...VID('Tela cheia','Menor latência.'),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Iluminação global (RTXGI)',T(['Estática','Estática','Dinâmica baixa','Dinâmica média','Dinâmica alta']),'O item mais caro.','GPU'),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Médias','Altas']),'','GPU'),
+  S('Gráficos','Distância de visão',T(['Média','Média','Alta','Alta','Épica']),'Ajuda a ver ARCs e jogadores longe.','CPU'),
+  S('Gráficos','Folhagem',T(['Baixa','Baixa','Baixa','Média','Alta']),'Menos mato, mais visibilidade.','GPU'),
+  S('Gráficos','Efeitos / pós-processamento',T(['Baixos','Baixos','Médios','Médios','Altos']),'','GPU')],
+ notes:['Jogo bem otimizado: em geral mantém FPS estável mesmo em mapas grandes.']},
+
+{id:'dota2',name:'Dota 2',genre:'MOBA · Valve',kind:'competitive',need:22,cpuNeed:40,sens:.8,vram:[1.5,2,2.5,3.5],tb:120,tq:120,noUp:true,base:'est',
+ rows:[...VID('Tela cheia exclusiva','Menor latência.'),REFLEX,LIM,
+  S('Gráficos','Qualidade de renderização','100%','Abaixo disso borra.','GPU'),
+  S('Gráficos','Qualidade das texturas',TX,'','VRAM'),
+  S('Gráficos','Qualidade das sombras',T(['Baixa','Média','Alta','Alta','Ultra']),'','GPU'),
+  S('Gráficos','Qualidade dos efeitos',T(['Baixa','Média','Alta','Alta','Alta']),'','GPU'),
+  S('Gráficos','Grama / criaturas do ambiente',T(['Desligadas','Desligadas','Ligadas','Ligadas','Ligadas']),'','CPU')],
+ notes:['Lutas de equipe pesam no processador: o FPS cai mesmo com a placa folgada.']},
+
+{id:'fc27',name:'EA Sports FC 27',genre:'Esporte · EA',kind:'competitive',fg:false,need:50,cpuNeed:32,sens:.6,vram:[3,4,5.5,7.2],tb:90,tq:60,base:'est',tn:['Baixo','Baixo','Médio','Alto','Ultra'],
+ rows:[...VID('Tela cheia','Os nomes dos itens podem variar por versão.'),
+  UPR(),
+  S('Vídeo','Escala de resolução','100%','Baixe para 85% só se faltar FPS.','GPU'),LIM,
+  S('Gráficos','Qualidade geral',T(['Baixa','Baixa','Média','Alta','Ultra']),'','GPU'),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Qualidade do cabelo (strands)',T(['Baixa','Baixa','Média','Alta','Alta']),'Pesa em replays e closes.','GPU'),
+  S('Gráficos','Torcida e gramado',T(['Baixos','Baixos','Médios','Altos','Altos']),'','GPU'),
+  S('Gráficos','Desfoque de movimento','Desligado','')],
+ notes:['É bem mais pesado que o FC 24.','Cenas, replays e menus podem ter limite de FPS próprio: queda ali é normal.']},
+
+{id:'gtav',name:'GTA V Enhanced',genre:'Mundo aberto · Rockstar',kind:'aaa',need:36,tc:[.62,.7,.82,1,1.3],tn:['Normal','Normal','Alto','Alto','Muito alto'],cpuNeed:44,sens:.8,vram:[3.5,4.8,6,7.2],tb:90,tq:60,base:'est',
+ rows:[...VID('Tela cheia','Sem bordas também funciona.'),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Qualidade das texturas',TX,'','VRAM'),
+  S('Gráficos','Grama',T(['Normal','Normal','Alta','Alta','Muito alta']),'O item mais caro fora da cidade.','GPU'),
+  S('Gráficos','Sombras',T(['Normal','Normal','Alta','Alta','Muito alta']),'','GPU'),
+  S('Gráficos','Reflexos com ray tracing',c=>c.gpuIdx>=160?'Opcional':'Desligados','','GPU'),
+  S('Gráficos','Iluminação global com ray tracing',c=>c.gpuIdx>=160?'Opcional':'Desligada','Muda muito o visual, mas corta bastante FPS.','GPU'),
+  S('Gráficos','Densidade e variedade da população',T(['50%','60%','80%','100%','100%']),'','CPU'),
+  S('Gráficos','Distância estendida','0% a 20%','Pesa muito no processador.','CPU')],
+ notes:['Os números são sem ray tracing.','GTA VI ainda não tem versão para PC, por isso não está na lista.']},
+
+{id:'poe2',name:'Path of Exile 2',genre:'ARPG · Grinding Gear',kind:'aaa',need:85,tc:[.54,.58,.65,1,1.45],cpuNeed:58,sens:.9,vram:[2.5,3.5,5,6.5],tb:75,tq:60,base:'est',
+ rows:[...VID('Sem bordas','Alt-tab rápido.'),
+  S('Vídeo','Renderizador','DirectX 12','Se travar ou engasgar, teste o Vulkan.'),UPR(),REFLEX,LIM,
+  S('Vídeo','Resolução dinâmica','Ligada','Segura o FPS quando a tela enche de inimigos.','GPU'),
+  S('Vídeo','Limite de FPS em segundo plano','30',''),
+  S('Gráficos','Qualidade das texturas',TX,'','VRAM'),
+  S('Gráficos','Iluminação',T(['Sombras','Sombras','Sombras','Sombras + GI','Sombras + GI']),'A iluminação global é o item mais caro.','GPU'),
+  S('Gráficos','Qualidade de sombras + GI',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Culling dinâmico (Dynamic Culling)','Ligado se os efeitos derrubarem o FPS','','CPU'),
+  S('Gráficos','Multithreading do motor','Ligado','Essencial para o processador.','CPU')],
+ notes:['Mapas do fim de jogo com muitos efeitos derrubam o FPS bem abaixo da média, por causa do processador.','Não há geração de quadros na versão 1.0.']},
+
+{id:'mafiaoc',name:'Mafia: The Old Country',genre:'Ação · Hangar 13',kind:'aaa',need:115,cpuNeed:58,sens:.7,vram:[5,6,7,9.3],tb:60,tq:50,base:'est',tn:['Baixo','Baixo','Médio','Alto','Épico'],
+ rows:[...VID('Tela cheia',''),UPR('Praticamente obrigatório em placas de 8 GB.'),FGR,LIM,
+  S('Gráficos','Texturas',TX,'No Épico o jogo usa de 9 a 10 GB de VRAM.','VRAM'),
+  S('Gráficos','Iluminação global',T(['Baixa','Baixa','Média','Alta','Épica']),'O item mais caro (Lumen).','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Médias','Altas']),'','GPU'),
+  S('Gráficos','Reflexos',T(['Baixos','Baixos','Médios','Médios','Altos']),'','GPU'),
+  S('Gráficos','Efeitos / vegetação',T(['Baixos','Baixos','Médios','Altos','Altos']),'','GPU'),
+  S('Gráficos','Desfoque de movimento','Desligado','')],
+ notes:['É um dos jogos mais pesados da lista (Unreal Engine 5).','Cenas de história podem rodar com limite de FPS próprio.']},
+
+{id:'e33',name:'Clair Obscur: Expedition 33',genre:'RPG · Sandfall',kind:'aaa',need:88,cpuNeed:52,sens:.6,vram:[4.5,5.5,6.7,8],tb:60,tq:50,base:'est',tn:['Baixo','Baixo','Médio','Alto','Épico'],
+ rows:[...VID('Tela cheia',''),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Iluminação global',T(['Baixa','Média','Média','Alta','Épica']),'O item mais caro.','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Reflexos',T(['Baixos','Baixos','Médios','Altos','Altos']),'','GPU'),
+  S('Gráficos','Efeitos visuais / pós-processamento',T(['Baixos','Médios','Médios','Altos','Altos']),'','GPU'),
+  S('Gráficos','Granulação / aberração cromática / desfoque','Desligados','Imagem mais limpa.')],
+ notes:['As cenas de história rodam em 30 ou 60 FPS conforme a opção do menu.','FPS estável ajuda nas esquivas e aparos.']},
+
+{id:'obliv',name:'Oblivion Remastered',genre:'RPG · Bethesda',kind:'aaa',tc:[.42,.52,.64,1,2.19],tn:['Baixo','Baixo','Médio','Alto','Ultra'],need:109,cpuNeed:75,sens:.9,vram:[5,5.8,6.7,8.2],tb:60,tq:45,base:'med',
+ rows:[...VID('Sem bordas',''),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Distância de visão',T(['Baixa','Média','Média','Alta','Alta']),'Pesa na CPU no mundo aberto.','CPU'),
+  S('Gráficos','Iluminação global',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Lumen por hardware','Desligado','Use o Lumen por software.','GPU'),
+  S('Gráficos','Folhagem / sombras',T(['Baixa','Baixa','Média','Média','Alta']),'','GPU'),
+  S('Gráficos','Reflexos em tela',T(['Desligados','Ligados','Ligados','Ligados','Ligados']),'','GPU')],
+ notes:['O mundo aberto engasga ao carregar áreas novas em qualquer PC; interiores rodam bem melhor.']},
+
+{id:'mhwilds',name:'Monster Hunter Wilds',genre:'Ação · Capcom',kind:'aaa',tc:[.64,.70,.79,1,1.22],rx:.72,need:125,cpuNeed:70,sens:.9,vram:[5.5,6.5,8,12.5],tb:60,tq:50,base:'med',
+ rows:[...VID('Sem bordas',''),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Texturas',TX,'Em 8 GB, texturas altas causam engasgos fortes.','VRAM'),
+  S('Gráficos','Qualidade de malha',T(['Baixa','Baixa','Média','Alta','Alta']),'','CPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Grama e árvores / vento',T(['Baixos','Baixos','Médios','Altos','Altos']),'','GPU'),
+  S('Gráficos','Névoa volumétrica',T(['Baixa','Baixa','Baixa','Média','Alta']),'','GPU'),
+  S('Gráficos','Ray tracing','Desligado','Custa FPS e VRAM com pouco ganho.','GPU'),
+  S('Gráficos','Variable Rate Shading','Equilibrado ou desligado','')],
+ notes:['Pesa muito no processador nas áreas de acampamento.','Não instale o pacote de texturas em alta resolução com menos de 16 GB de VRAM.']},
+
+{id:'acshadows',name:"Assassin's Creed Shadows",genre:'Mundo aberto · Ubisoft',kind:'aaa',tc:[.68,.81,.99,1.18,1.43],rx:.62,need:155,cpuNeed:62,sens:.8,vram:[5,6,7.3,8],tb:45,tq:40,base:'med',tn:['Baixo','Médio','Alto','Muito alto','Ultra alto'],
+ rows:[...VID('Sem bordas',''),UPR(),FGR,LIM,
+  S('Gráficos','Iluminação global',c=>c.gpuIdx>=240?'Difusa em todo lugar':'Difusa só no esconderijo','“Só no esconderijo” deixa o ray tracing fora do mundo aberto e poupa FPS.','GPU'),
+  S('Gráficos','Texturas em streaming',TX,'','VRAM'),
+  S('Gráficos','Sombras',T(['Baixas','Médias','Altas','Muito altas','Muito altas']),'','GPU'),
+  S('Gráficos','Cabelo com fios',T(['Desligado','Desligado','Só personagem','Só personagem','Todos']),'','GPU'),
+  S('Gráficos','Densidade de mundo / multidão',T(['Baixa','Média','Alta','Alta','Alta']),'','CPU'),
+  S('Gráficos','Nuvens volumétricas',T(['Baixas','Médias','Altas','Muito altas','Muito altas']),'','GPU')],
+ notes:['O esconderijo é mais pesado porque o ray tracing fica ligado lá.','As cenas de história podem ter limite de 30 FPS: há opção no menu.']},
+
+{id:'bl4',name:'Borderlands 4',genre:'Looter shooter · Gearbox',kind:'aaa',tc:[.51,.62,.78,1,1.38],need:158,cpuNeed:66,sens:.8,vram:[6,7,8.1,8.6],tb:60,tq:50,base:'med',tn:['Baixo','Médio','Alto','Muito alto','Badass'],
+ rows:[...VID('Tela cheia',''),UPR('Praticamente obrigatório neste jogo.'),FGR,REFLEX,LIM,
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Iluminação',T(['Baixa','Média','Alta','Muito alta','Muito alta']),'O item mais caro: baixe este primeiro se faltar FPS.','GPU'),
+  S('Gráficos','Sombras direcionais / volumétricas',T(['Baixas','Médias','Altas','Muito altas','Muito altas']),'','GPU'),
+  S('Gráficos','Folhagem / névoa volumétrica',T(['Baixa','Média','Alta','Muito alta','Muito alta']),'','GPU'),
+  S('Gráficos','Geometria (HLOD)',T(['Baixa','Média','Alta','Alta','Alta']),'','CPU')],
+ notes:['Um dos jogos mais pesados da lista. Depois de mudar opções, espere os shaders compilarem antes de avaliar.']},
+
+{id:'doomda',name:'DOOM: The Dark Ages',genre:'Shooter · id Software',kind:'aaa',need:102,cpuNeed:45,sens:.6,vram:[5.5,6.2,7,8.5],tb:60,tq:50,base:'med',tc:[.80,.80,.95,1,1.04],tn:['Baixo','Baixo','Médio','Alto','Ultra Nightmare'],
+ rows:[...VID('Tela cheia',''),UPR('Aqui o upscaler rende mais que baixar o preset.'),FGR,REFLEX,LIM,
+  S('Gráficos','Tamanho do pool de texturas',c=>c.tex>=3?'4096':c.tex===2?'2560':'1536','É o que mais ocupa VRAM. Se o valor exato não existir no menu, use o mais próximo abaixo.','VRAM'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Reflexos',T(['Baixos','Baixos','Médios','Altos','Altos']),'','GPU'),
+  S('Gráficos','Volumetria',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Path tracing','Desligado','Só para placas muito fortes.','GPU')],
+ notes:['O ray tracing é obrigatório: placas GTX e RX 5000 não rodam o jogo.','Baixar o preset muda pouco o FPS.']},
+
+{id:'re9',name:'Resident Evil Requiem',genre:'Terror · Capcom',kind:'aaa',tc:[.64,.75,.92,1,1.5],tn:['Baixo','Baixo','Médio','Alto','Ultra'],need:78,cpuNeed:42,sens:.6,vram:[5,6.5,7.8,10],tb:75,tq:60,base:'med',
+ rows:[...VID('Sem bordas',''),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Texturas',TX,'O menu mostra o valor em GB: mantenha a barra de VRAM fora do vermelho.','VRAM'),
+  S('Gráficos','Ray tracing',c=>c.gpuIdx>=160?'Normal':'Desligado','','GPU'),
+  S('Gráficos','Path tracing','Desligado','Só para placas muito fortes.','GPU'),
+  S('Gráficos','Cabelo com fios',T(['Desligado','Desligado','Desligado','Ligado','Ligado']),'','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Iluminação volumétrica',T(['Baixa','Baixa','Baixa','Média','Alta']),'','GPU'),
+  S('Gráficos','Aberração cromática / granulação / desfoque','Desligados','')],
+ notes:['Os números são sem ray tracing.']},
+
+{id:'fh6',name:'Forza Horizon 6',genre:'Corrida · Playground',kind:'aaa',tc:[.42,.68,.84,1,1.19],need:75,cpuNeed:42,sens:.6,vram:[5,6,6.9,8.8],tb:80,tq:60,base:'med',tn:['Muito baixo','Médio','Alto','Ultra','Extremo'],
+ rows:[...VID('Tela cheia',''),UPR(),FGR,LIM,
+  S('Gráficos','Texturas do ambiente',TX,'Em 8 GB, prefira Alta.','VRAM'),
+  S('Gráficos','Geometria do ambiente',T(['Baixa','Média','Alta','Ultra','Extrema']),'','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Médias','Altas','Altas','Extremas']),'','GPU'),
+  S('Gráficos','Reflexos dos carros',T(['Baixos','Médios','Altos','Altos','Ultra']),'','GPU'),
+  S('Gráficos','Iluminação global com ray tracing (RTGI)','Desligada','Corta o FPS pela metade e usa mais de 1,5 GB de VRAM.','GPU'),
+  S('Gráficos','Névoa volumétrica',T(['Baixa','Baixa','Média','Alta','Ultra']),'','GPU'),
+  S('Gráficos','Desfoque de movimento','Curto ou desligado','Gosto pessoal.')],
+ notes:['Os números são sem ray tracing.']},
+
+{id:'crimson',name:'Crimson Desert',genre:'Mundo aberto · Pearl Abyss',kind:'aaa',need:95,cpuNeed:50,sens:.7,vram:[5.2,6,6.6,7],tb:60,tq:50,base:'med',tc:[.55,.75,1,1,1.225],tn:['Mínimo','Baixo','Médio','Alto','Cinemático'],
+ rows:[...VID('Sem bordas',''),UPR(),FGR,LIM,
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Iluminação / ray tracing',T(['Baixa','Baixa','Média','Alta','Cinemática']),'','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Folhagem',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Efeitos volumétricos',T(['Baixos','Baixos','Médios','Médios','Altos']),'','GPU'),
+  S('Gráficos','Distância e densidade de objetos',T(['Baixa','Média','Média','Alta','Alta']),'','CPU')],
+ notes:['Cidades cheias pesam mais no processador.']},
+
+{id:'bond',name:'007 First Light',genre:'Ação · IO Interactive',kind:'aaa',tc:[.81,.84,.88,1,1.04],tn:['Baixo','Baixo','Médio','Alto','Ultra'],need:110,cpuNeed:52,sens:.7,vram:[4.8,5.8,6.7,7.7],tb:60,tq:50,base:'med',pk:'Nível sugerido (sem preset no jogo)',
+ rows:[...VID('Tela cheia',''),UPR(),
+  S('Vídeo','Geração de quadros',c=>c.nv?c.fgText:null,'Só existe em placas NVIDIA neste jogo.','VRAM'),LIM,
+  S('Gráficos','Qualidade das texturas',TX,'Com 8 GB, Alta fica no limite: se engasgar, use Média.','VRAM'),
+  S('Gráficos','Nível de detalhe (LOD)',T(['Alto','Alto','Ultra','Ultra','Ultra']),'Baixar quase não dá FPS; reduza só se o processador limitar.','CPU'),
+  S('Gráficos','Iluminação global',T(['Alta','Alta','Ultra','Ultra','Ultra']),'Baixar quase não dá FPS.','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Médias','Altas']),'','GPU'),
+  S('Gráficos','Reflexos',T(['Baixos','Baixos','Médios','Altos','Altos']),'','GPU'),
+  S('Gráficos','Névoa volumétrica',T(['Baixa','Baixa','Média','Média','Alta']),'','GPU')],
+ notes:['Ambientes com muita gente são limitados pelo processador.']},
+
+{id:'pbz',name:'Phantom Blade Zero',genre:'Ação · S-Game',kind:'aaa',need:128,tc:[.70,.73,.85,1,1.07],cpuNeed:50,sens:.6,vram:[4,5.2,6.6,8.5],tb:60,tq:50,base:'est',tn:['Baixo','Médio','Alto','Muito alto','Ultra'],
+ rows:[...VID('Tela cheia',''),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Cabelo de alta qualidade','Desligado','É o que mais devolve FPS (de 19% a 40%, conforme o teste).','GPU'),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Sombras',T(['Baixas','Médias','Altas','Muito altas','Muito altas']),'','GPU'),
+  S('Gráficos','Ray tracing','Desligado','','GPU'),
+  S('Gráficos','Detalhe do ambiente','Médio','','GPU'),
+  S('Gráficos','Reflexos / iluminação',T(['Baixos','Médios','Altos','Muito altos','Ultra']),'','GPU'),
+  S('Gráficos','Oclusão de ambiente',T(['Baixa','Média','Alta','Alta','Alta']),'','GPU'),
+  S('Gráficos','Distância de visão',T(['Baixa','Média','Média','Alta','Alta']),'','CPU')],
+ notes:['FPS estável importa mais que visual: o combate depende de aparar no tempo certo.']},
+
+{id:'controlr',name:'Control Resonant',genre:'Ação · Remedy',kind:'aaa',tc:[.78,.83,.88,1,1.4],tn:['Portátil','Portátil','Médio','Alto','Ultra'],need:135,cpuNeed:55,sens:.6,vram:[5.2,6.5,7.5,9.5],tb:50,tq:40,base:'med',
+ rows:[...VID('Tela cheia',''),UPR(),FGR,LIM,
+  S('Gráficos','Texturas',TX,'Em 8 GB, prefira Média.','VRAM'),
+  S('Gráficos','Path tracing / ray tracing','Desligado','Só para placas muito fortes.','GPU'),
+  S('Gráficos','Volumetria',T(['Baixa','Baixa','Média','Média','Alta']),'','GPU'),
+  S('Gráficos','Reflexos em tela',T(['Baixos','Baixos','Médios','Altos','Altos']),'','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Desfoque / granulação','Desligados','')],
+ notes:['Áreas abertas rodam bem pior que ambientes fechados.']},
+
+{id:'subn2',name:'Subnautica 2',genre:'Sobrevivência · Unknown Worlds',kind:'aaa',need:84,cpuNeed:55,sens:.7,vram:[6.6,6.8,7,7.5],tb:60,tq:50,base:'est',tn:['Baixo','Baixo','Médio','Alto','Épico'],
+ rows:[...VID('Sem bordas',''),UPR(),FGR,REFLEX,LIM,
+  S('Gráficos','Texturas',TX,'Neste jogo, baixar a textura economiza pouca VRAM.','VRAM'),
+  S('Gráficos','Iluminação global',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Reflexos',T(['Baixos','Baixos','Médios','Médios','Altos']),'','GPU'),
+  S('Gráficos','Distância de visão / folhagem',T(['Baixa','Média','Média','Alta','Alta']),'','CPU')],
+ notes:['Está em acesso antecipado: o desempenho pode mudar a cada atualização.','Bases grandes pesam no processador.']},
+
+{id:'nightreign',name:'Elden Ring Nightreign',genre:'Ação cooperativa · FromSoftware',kind:'aaa',need:46,cpuNeed:55,sens:.6,vram:[3,4,5,6.5],tb:60,tq:60,cap:60,noUp:true,base:'est',tn:['Baixo','Baixo','Médio','Alto','Máximo'],
+ rows:[...VID('Tela cheia',''),LIM,
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Grama',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Volumetria / iluminação',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Oclusão de ambiente (SSAO)',T(['Baixa','Média','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Desfoque de movimento','Desligado','')],
+ notes:['O jogo tem limite fixo de 60 FPS. Evite mods para tirar o limite: o anti-trapaça pode bloquear a conta.','O jogo mostra barras laterais em telas 21:9.']},
+
+{id:'peak',name:'PEAK',genre:'Escalada cooperativa · Aggro Crab',kind:'light',need:42,cpuNeed:36,sens:.5,vram:[1.5,2,2.5,3.5],tb:90,tq:75,noUp:true,base:'est',
+ rows:[...VID('Tela cheia',''),
+  S('Vídeo','Escala de renderização',T(['85%','85%','100%','100%','100%']),'','GPU'),LIM,
+  S('Gráficos','Sombras',T(['Baixas','Baixas','Médias','Altas','Altas']),'','GPU'),
+  S('Gráficos','Distância de detalhe (LOD)',T(['Baixa','Baixa','Média','Alta','Alta']),'','CPU'),
+  S('Gráficos','Oclusão de ambiente',T(['Desligada','Desligada','Ligada','Ligada','Ligada']),'','GPU')],
+ notes:['Alguns biomas pesam bem mais que outros.']},
+
+{id:'repo',name:'R.E.P.O.',genre:'Terror cooperativo · semiwork',kind:'light',need:28,cpuNeed:38,sens:.5,vram:[1.5,2,2.5,3],tb:120,tq:90,noUp:true,base:'est',
+ rows:[...VID('Tela cheia',''),LIM,
+  S('Gráficos','Qualidade das sombras',T(['Baixa','Baixa','Média','Alta','Ultra']),'','GPU'),
+  S('Gráficos','Distância de sombras e luzes',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Resolução de renderização (pixelada)','Padrão','O visual granulado é proposital.'),
+  S('Gráficos','Granulação / aberração / desfoque','Gosto pessoal','')],
+ notes:['O FPS depende mais do anfitrião e do processador do que da placa.']},
+
+{id:'silksong',name:'Hollow Knight: Silksong',genre:'Metroidvania · Team Cherry',kind:'light',need:9,cpuNeed:15,sens:.2,vram:[1,1,1.2,1.5],noUp:true,base:'est',
+ rows:[...VID('Tela cheia',''),VSY,LIM,
+  S('Gráficos','Efeitos de partículas / desfoque','Altos','O jogo é leve.','GPU')],
+ notes:['Leve para qualquer PC atual. Preenche telas 21:9, mas não 32:9.']},
+
+{id:'hades2',name:'Hades II',genre:'Roguelike · Supergiant',kind:'light',need:14,cpuNeed:18,sens:.3,vram:[1,1.2,1.5,2],noUp:true,base:'est',
+ rows:[...VID('Tela cheia sem bordas',''),VSY,LIM,
+  S('Gráficos','Qualidade gráfica','Alta','','GPU')],
+ notes:['Leve: quase não há opções gráficas para ajustar.']},
+
+{id:'sts2',name:'Slay the Spire 2',genre:'Cartas · Mega Crit',kind:'light',need:14,cpuNeed:20,sens:.3,vram:[.8,1,1.2,1.5],noUp:true,base:'est',
+ rows:[...VID('Tela cheia sem bordas',''),VSY,LIM,
+  S('Gráficos','Antialiasing (MSAA)',T(['Desligado','2x','4x','4x','8x']),'','GPU')],
+ notes:['É um jogo de cartas: 60 FPS já é perfeito.','Está em acesso antecipado.']},
+
+{id:'gen-comp',name:'Outro: shooter competitivo',genre:'Perfil genérico',kind:'competitive',need:70,cpuNeed:45,sens:.8,vram:[4,5.2,6.6,8.5],
+ rows:[
+  S('Vídeo','Modo de tela','Tela cheia exclusiva','Menor latência.'),
+  S('Vídeo','Escala de renderização','100%','','GPU'),
+  S('Vídeo','Upscaling',UPV,'Só quando a placa não segura o FPS alvo.','GPU'),
+  S('Vídeo','NVIDIA Reflex',NV('Ligado + Boost'),''),
+  S('Vídeo','Geração de quadros','Desligada','Soma latência.'),
+  S('Vídeo','Limite de FPS',CAP,''),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Sombras',T(['Baixa','Baixa','Baixa','Média','Alta']),'','GPU'),
+  S('Gráficos','Efeitos e pós-processamento',T(['Baixa','Baixa','Baixa','Média','Alta']),'','GPU'),
+  S('Gráficos','Desfoque / grão / vinheta','Desligados','')
+ ],notes:['Perfil genérico: confirme os nomes dos itens no menu do seu jogo.']},
+{id:'gen-aaa',name:'Outro: AAA moderno',genre:'Perfil genérico',kind:'aaa',need:70,cpuNeed:50,sens:.7,vram:[4.5,5.5,6.8,9],tb:70,tq:55,
+ rows:[
+  S('Vídeo','Modo de tela','Sem bordas','Alt-tab rápido.'),
+  S('Vídeo','Resolução',RESV,'','GPU'),
+  S('Vídeo','Upscaling',UPV,'','GPU'),
+  S('Vídeo','Geração de quadros',FG,'','VRAM'),
+  S('Vídeo','Limite de FPS',CAP,''),
+  S('Gráficos','Preset geral',T(['Baixo','Baixo','Médio','Alto','Ultra']),'','GPU'),
+  S('Gráficos','Texturas',TX,'','VRAM'),
+  S('Gráficos','Sombras',T(['Baixa','Baixa','Média','Alta','Alta']),'','GPU'),
+  S('Gráficos','Ray tracing',c=>c.gpuIdx>=240?'Opcional':'Desligado','','GPU'),
+  S('Gráficos','Desfoque / grão','Desligados','')
+ ],notes:['Perfil genérico: confirme os nomes dos itens no menu do seu jogo.']},
+{id:'gen-light',name:'Outro: indie / leve',genre:'Perfil genérico',kind:'light',need:15,cpuNeed:20,sens:.3,vram:[1,1.5,2,3],
+ rows:[
+  S('Vídeo','Modo de tela','Sem bordas',''),
+  S('Vídeo','Qualidade',T(['Média','Alta','Alta','Alta','Ultra']),'Sobra desempenho.','GPU'),
+  S('Vídeo','Texturas',TX,'','VRAM'),
+  S('Vídeo','Limite de FPS',CAP,'')
+ ],notes:['Perfil genérico para jogos leves.']}
+];
+
+const MATCH={diablo4:/diablo\s*(iv|4)/i,bg3:/baldur.?s gate\s*(3|iii)/i,kcd2:/kingdom come/i,bf6:/battlefield\s*6/i,bf2042:/battlefield\s*2042/i,
+ warzone:/call of duty|warzone/i,pubg:/pubg|battlegrounds/i,conan:/conan exiles/i,dragonwilds:/dragonwilds/i,fc24:/(ea sports )?fc\s*24|fifa\s*24/i,stardew:/stardew/i,
+ cs2:/counter-?strike\s*2/i,valorant:/valorant/i,fortnite:/fortnite/i,apex:/apex legends/i,rivals:/marvel rivals/i,wardogs:/wardogs/i,arc:/arc raiders/i,dota2:/dota\s*2/i,
+ fc27:/fc\s*27/i,gtav:/grand theft auto v\b|gta\s*v\b/i,poe2:/path of exile\s*(2|ii)\b/i,mafiaoc:/mafia.*old country/i,e33:/expedition 33/i,obliv:/oblivion remastered/i,
+ mhwilds:/monster hunter wilds/i,acshadows:/assassin.?s creed shadows/i,bl4:/borderlands\s*4/i,doomda:/doom.*dark ages/i,re9:/resident evil requiem/i,fh6:/forza horizon 6/i,
+ crimson:/crimson desert/i,bond:/007 first light/i,pbz:/phantom blade zero/i,controlr:/control resonant/i,subn2:/subnautica 2/i,nightreign:/nightreign/i,
+ peak:/^peak$/i,repo:/^r\.?e\.?p\.?o\.?$/i,silksong:/silksong/i,hades2:/hades\s*(ii|2)\b/i,sts2:/slay the spire\s*(2|ii)\b/i};
+const KIND_BASE={comp:'gen-comp',aaa:'gen-aaa',light:'gen-light'};
+/* tipo sugerido para jogos sem perfil próprio; o que não estiver aqui entra como pesado */
+const KIND_GUESS=[
+ ['light',/terraria|^schedule i$|age of empires (ii|2)\b|hades|hollow knight|celeste|dead cells|vampire survivors|balatro|among us|undertale|cuphead|slay the spire|factorio|rimworld|minecraft|league of legends|dota 2|team fortress 2|left 4 dead/i],
+ ['comp',/wardogs|counter-?strike|valorant|apex legends|fortnite|overwatch|rainbow six|marvel rivals|the finals|rocket league/i]];
+
+/* ===================== MOTOR ===================== */
+const gpuOf=id=>GPUS.find(g=>g.id===id)||GPUS[0];
+const cpuOf=id=>CPUS.find(c=>c.id===id)||CPUS[0];
+const resOf=id=>RES.find(r=>r.id===id)||RES[0];
+function dynName(id){const g=(state.scan?.games||[]).find(x=>'x:'+x.name===id);return g?g.name:id.slice(2);}
+function kindOf(id){
+  const n=dynName(id);
+  return (state.kinds&&state.kinds[id])||(KIND_GUESS.find(k=>k[1].test(n))||['aaa'])[0];
+}
+function gameOf(id){
+  if(id.startsWith('x:')){
+    const kind=kindOf(id);
+    const base=GAMES.find(g=>g.id===KIND_BASE[kind]);
+    return {...base,id,name:dynName(id),genre:'Instalado no PC',dyn:true,kind:base.kind};
+  }
+  return GAMES.find(g=>g.id===id)||GAMES[0];
+}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+/* placas fortes perdem menos FPS ao subir a resolução: o expoente cai aos poucos de 0,72 (idx 100) a 0,62 (idx 200) */
+function gpuScore(gpu,mp,g){
+  const e=0.72-0.1*clamp((gpu.idx-100)/100,0,1);
+  const amd=g.amd&&/^rdna[23]$/.test(gpu.gen)?g.amd:1;
+  return gpu.idx*amd*Math.pow(2.07/mp,e*(g.rx||1));
+}
+/* VRAM ocupada fora do jogo (Windows, navegador, Discord). Na AMD a folga maior é estimativa: as Radeon de 8 GB sofrem antes nos testes. */
+const sysVram=gpu=>gpu.v==='amd'?1.7:1.2;
+function ramFactor(p,sens){
+  const ref=p.ddr==='DDR5'?6000:3600;
+  const rel=Math.min(p.mhz/ref,1);
+  let f=1-sens*(1-rel)*0.5;
+  if(p.ch==='single') f-=sens*0.15;
+  if(p.ram<16) f-=sens*0.12;
+  return clamp(f,0.6,1);
+}
+function pickUp(gpu){return gpu.v==='nv'&&gpu.gen!=='gtx'?'DLSS':gpu.v==='intel'?'XeSS':'FSR';}
+function fgInfo(gpu){
+  if(gpu.v==='nv'&&gpu.gen==='rtx50')return {ok:true,name:'DLSS Multi Frame Generation'};
+  if(gpu.v==='nv'&&gpu.gen==='rtx40')return {ok:true,name:'DLSS Frame Generation'};
+  if(gpu.v==='amd')return {ok:true,name:'FSR Frame Generation'};
+  return {ok:false,name:''};
+}
+function target(g,goal,hz){
+  let t;
+  if(goal==='comp') t=Math.min(hz,240);
+  else if(goal==='bal') t=g.tb??(g.kind==='competitive'?90:g.kind==='light'?144:75);
+  else t=g.tq??(g.kind==='competitive'?75:g.kind==='light'?120:60);
+  return Math.min(t,hz,g.cap||999);
+}
+const C_COMP=[[2,'native'],[1,'native'],[0,'native'],[2,'quality'],[1,'quality'],[0,'quality'],[0,'balanced'],[0,'performance']];
+const C_BALC=[[2,'native'],[2,'quality'],[2,'balanced'],[1,'quality'],[1,'balanced'],[0,'quality'],[0,'balanced'],[1,'performance'],[0,'performance']];
+const C_BAL=[[3,'native'],[3,'quality'],[2,'native'],[3,'balanced'],[2,'quality'],[2,'balanced'],[3,'performance'],[2,'performance'],[1,'balanced'],[1,'performance'],[0,'performance']];
+const C_QUAL=[[4,'native'],[4,'quality'],[3,'native'],[3,'quality'],[3,'balanced'],[2,'quality'],[2,'balanced'],[3,'performance'],[2,'performance'],[1,'performance'],[0,'performance']];
+
+function fpsGpu(score,g,t,up){return 60*score*Math.pow(UP[up].g,g.rx||1)/(g.need*(g.tc||TIER_COST)[t]);}
+/* a textura é quase todo o gasto: a resolução da tela e a interna (upscaling) mudam poucos % */
+function vramNeed(g,tex,mp,up){return g.vram[tex]*(1+.01*(mp-3.69)+.03*(mp*UP[up].p-3.69));}
+
+function recommend(p,g,goal){
+  const gpu=gpuOf(p.gpu), cpu=cpuOf(p.cpu), res=resOf(p.res);
+  const vram=p.vram||gpu.vram;
+  const score=gpuScore(gpu,res.mp,g);
+  const cpuFps=60*cpu.score*ramFactor(p,g.sens)/g.cpuNeed;
+  const tgt=target(g,goal,p.hz);
+  const effT=Math.min(tgt,cpuFps);
+  const online=g.kind==='competitive', noUp=g.noUp||(g.compNative&&goal==='comp');
+  let list=goal==='comp'?(g.kind==='light'?[[3,'native'],...C_COMP]:C_COMP):goal==='bal'?(online?C_BALC:C_BAL):(online?[[4,'native'],...C_BAL]:C_QUAL);
+  if(noUp) list=[4,3,2,1,0].filter(t=>t<=list[0][0]).map(t=>[t,'native']);
+  /* shooter online: com 100 FPS ou mais em Equilibrado, não borra a imagem com Desempenho só para perseguir a meta */
+  const floor=goal==='comp'&&online&&!noUp&&fpsGpu(score,g,0,'balanced')>=100;
+  if(floor) list=list.filter(x=>x[1]!=='performance');
+  /* texturas: a mais alta que cabe na VRAM */
+  const sys=sysVram(gpu), usable=vram-sys;
+  const maxTex=goal==='comp'?2:3;
+  const texAt=(t,up)=>{
+    let x=0;
+    for(let i=0;i<=maxTex;i++){ if(vramNeed(g,i,res.mp,up)<=usable) x=i; }
+    return g.texPreset?Math.min(x,clamp(t-1,0,3)):x;
+  };
+  /* aqui a textura só muda junto com o preset: o preset também tem de caber na VRAM */
+  if(g.texPreset) list=[4,3,2,1,0].filter(t=>t<=list[0][0]).flatMap(t=>['native','quality','balanced','performance'].map(up=>[t,up]))
+    .filter(([t,up])=>t<2||vramNeed(g,t-1,res.mp,up)<=usable);
+  if(goal==='qual'){ /* Qualidade nunca fica com textura menor que Equilibrado */
+    const min=recommend(p,g,'bal').c.tex, ok=list.filter(([t,up])=>texAt(t,up)>=min);
+    if(ok.length) list=ok;
+  }
+  let chosen=null,best=null;
+  for(const [t,up] of list){
+    const f=fpsGpu(score,g,t,up);
+    if(!best||f>best.f) best={t,up,f};
+    if(Math.round(f)>=Math.round(effT*0.92)){chosen={t,up,f};break;}
+  }
+  const metTarget=!!chosen;
+  if(!chosen) chosen=best;
+  const {t,up}=chosen;
+  const tex=texAt(t,up);
+  const need=vramNeed(g,tex,res.mp,up);
+  const vramTight=vramNeed(g,0,res.mp,up)>usable;
+  const gpuF=fpsGpu(score,g,t,up);
+  const est=Math.min(gpuF,cpuFps,p.hz,g.cap||999);
+  const engCap=g.cap&&g.cap<p.hz;
+  const capNum=engCap?g.cap:p.vrr?Math.max(30,p.hz-3):p.hz;
+  const capTxt=engCap?`${capNum} FPS (limite do jogo)`:p.vrr?`${capNum} FPS (refresh −3)`:(goal==='comp'?'Sem limite':`${capNum} FPS`);
+  const fg=fgInfo(gpu);
+  const vramLeft=usable-need;
+  let fgText=null;
+  if(fg.ok&&!g.noUp&&g.fg!==false){
+    /* só a RTX 50 gera mais de 1 quadro por quadro real; nas outras o ganho fica abaixo de 2x */
+    const fgMax=Math.min(capNum,Math.round(est*(gpu.gen==='rtx50'?3:1.8)));
+    if(goal==='comp'||online) fgText='Desligada (soma latência)';
+    else if(est>=55&&vramLeft>=1&&fgMax>est*1.1) fgText=`Opcional: ${fg.name} para chegar perto de ${fgMax} FPS`;
+    else fgText='Desligada';
+  }
+  const bound=vramTight?'VRAM':(cpuFps<gpuF*0.95?'CPU':'GPU');
+  const upName=pickUp(gpu);
+  const c={t,tn:(g.tn||TN)[t],up,upLabel:up==='native'?'Desligado':`${upName} ${UP[up].l}`,tex,texName:(g.texn||TEXN)[tex],
+    nv:gpu.v==='nv',vrr:!!p.vrr,capNum,capTxt,fgText,resName:res.label,gpuIdx:gpu.idx,cpuHeadroom:cpuFps>=effT*1.3,goal};
+  return {c,gpu,cpu,res,score,tgt,effT,cpuFps,gpuF,est,metTarget,need,sys,usable,vram,vramTight,bound,upName,vramLeft,perfFps:floor?fpsGpu(score,g,0,'performance'):0};
+}
+
+function fpsAt(p,g,rec,resId){
+  const r=resOf(resId);
+  const f=fpsGpu(gpuScore(gpuOf(p.gpu),r.mp,g),g,rec.c.t,rec.c.up);
+  return Math.min(f,rec.cpuFps,p.hz,g.cap||999);
+}
+
+/* ===================== INTERFACE ===================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const VERSAO='0.1'; /* o build.ps1 usa este valor nas propriedades do .exe */
+$('#versao').textContent='v'+VERSAO;
+const DEFAULTS={theme:'dark',gpu:'rtx3060',vram:12,cpu:'r5-5600',ram:16,ddr:'DDR4',mhz:3200,ch:'dual',res:'1920x1080',hz:60,vrr:false,rebar:true,store:'nvme',goal:'bal',game:'diablo4'};
+let state={...DEFAULTS};
+const GOALN={comp:'Competitivo',bal:'Equilibrado',qual:'Qualidade'};
+const KEY='setpoint-v1'; /* nome antigo do app: não mudar, senão os dados salvos somem */
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+  try{window.claude?.hot?.snapshot(()=>state);}catch(e){}
+}
+function load(data){
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){}
+  state={...DEFAULTS,...saved,...(data||{})};
+  if(!state.game.startsWith('x:')&&!GAMES.some(g=>g.id===state.game)) state.game=DEFAULTS.game;
+  if(!RES.some(r=>r.id===state.res)){const m=/^(\d+)x(\d+)$/.exec(state.res);if(m)RES.push({id:state.res,mp:m[1]*m[2]/1e6,label:state.res.replace('x','×')});else state.res=DEFAULTS.res;}
+}
+
+function buildRig(){
+  $('#f-gpu').innerHTML=['nv','amd','intel'].map(v=>`<optgroup label="${v==='nv'?'NVIDIA':v==='amd'?'AMD':'Intel'}">`+GPUS.filter(g=>g.v===v).map(g=>`<option value="${g.id}">${g.name}</option>`).join('')+'</optgroup>').join('');
+  $('#f-cpu').innerHTML=['AMD','Intel'].map(b=>`<optgroup label="${b}">`+CPUS.filter(c=>(b==='AMD')===c.name.startsWith('Ryzen')).map(c=>`<option value="${c.id}">${c.name}</option>`).join('')+'</optgroup>').join('');
+  $('#f-res').innerHTML=RES.map(r=>`<option value="${r.id}">${r.label}</option>`).join('');
+  fillRig();
+  const bind=(id,key,type)=>$(id).addEventListener('change',e=>{
+    let v=type==='bool'?e.target.checked:type==='num'?Number(e.target.value):e.target.value;
+    state[key]=v;
+    if(key==='gpu'){state.vram=gpuOf(v).vram;$('#f-vram').value=state.vram;}
+    save();renderResult();
+  });
+  bind('#f-gpu','gpu');bind('#f-vram','vram','num');bind('#f-cpu','cpu');bind('#f-ram','ram','num');bind('#f-ddr','ddr');
+  bind('#f-mhz','mhz','num');bind('#f-ch','ch');bind('#f-res','res');bind('#f-hz','hz','num');bind('#f-vrr','vrr','bool');
+  bind('#f-rebar','rebar','bool');bind('#f-store','store');
+  $('#f-ddr').addEventListener('change',e=>{ if(e.target.value==='DDR5'&&state.mhz<4800){state.mhz=5600;} if(e.target.value==='DDR4'&&state.mhz>4000){state.mhz=3200;} $('#f-mhz').value=state.mhz; save(); renderResult();});
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>{state.theme=b.dataset.themeSet;save();applyTheme();}));
+  document.querySelectorAll('[data-goal]').forEach(b=>b.addEventListener('click',()=>{state.goal=b.dataset.goal;save();syncGoal();renderResult();}));
+  $('#detect').addEventListener('click',detect);
+  $('#f-scan').addEventListener('change',e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      const msg=$('#detect-msg');
+      try{msg.textContent=importScan(JSON.parse(String(rd.result).replace(/^\uFEFF/,'')));}
+      catch(err){msg.textContent='Falha ao importar: '+err.message;}
+      e.target.value='';
+    };
+    rd.readAsText(f);
+  });
+}
+function fillRig(){
+  $('#f-gpu').value=state.gpu;$('#f-vram').value=state.vram;$('#f-cpu').value=state.cpu;$('#f-ram').value=String(state.ram);
+  $('#f-ddr').value=state.ddr;$('#f-mhz').value=state.mhz;$('#f-ch').value=state.ch;$('#f-res').value=state.res;
+  $('#f-hz').value=state.hz;$('#f-vrr').checked=!!state.vrr;$('#f-rebar').checked=!!state.rebar;$('#f-store').value=state.store;
+  syncGoal();
+}
+function applyTheme(){
+  const t=['dark','light','cyber'].includes(state.theme)?state.theme:'dark';
+  document.documentElement.setAttribute('data-theme',t);
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeSet===t)));
+}
+function syncGoal(){document.querySelectorAll('[data-goal]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.goal===state.goal)));}
+
+function installedOf(gid){
+  const arr=state.scan?.games||[];
+  if(MATCH[gid]) return arr.find(x=>MATCH[gid].test(x.name));
+  return null;
+}
+function buildGames(){
+  const root=$('#games');
+  const known=GAMES.filter(g=>!g.id.startsWith('gen-')).map(g=>({id:g.id,name:g.name,genre:g.genre,inst:!!installedOf(g.id)}));
+  const claimed=new Set();
+  known.forEach(k=>{if(k.inst) claimed.add(installedOf(k.id).name);});
+  const dyn=(state.scan?.games||[]).filter(x=>!claimed.has(x.name)&&!Object.values(MATCH).some(r=>r.test(x.name)))
+    .map(x=>({id:'x:'+x.name,name:x.name,genre:x.launcher,inst:true}));
+  const gens=GAMES.filter(g=>g.id.startsWith('gen-')).map(g=>({id:g.id,name:g.name,genre:g.genre,inst:false}));
+  const hasScan=!!state.scan;
+  const inst=[...known.filter(k=>k.inst),...dyn];
+  const rest=[...known.filter(k=>!k.inst),...gens];
+  const card=g=>`<button type="button" class="g" role="option" data-id="${esc(g.id)}" aria-selected="${g.id===state.game}"><b>${esc(g.name)}</b><span>${esc(g.genre)}</span>${g.inst?'<span class="badge">instalado</span>':''}</button>`;
+  root.innerHTML=(hasScan&&inst.length?`<div class="sep">Instalados no seu PC (${inst.length})</div>`+inst.map(card).join('')+`<div class="sep">Outros jogos</div>`:'')+rest.map(card).join('');
+  filterGames();
+  if(!root.dataset.bound){
+    root.dataset.bound='1';
+    $('#q').addEventListener('input',filterGames);
+    $('#more').addEventListener('click',()=>{showAll=!showAll;filterGames();});
+    root.addEventListener('click',e=>{
+      const b=e.target.closest('.g');if(!b)return;
+      state.game=b.dataset.id;save();
+      document.querySelectorAll('.g').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+      if(showAll||$('#q').value){showAll=false;$('#q').value='';filterGames();$('#q').scrollIntoView({block:'nearest'});}
+      renderResult();
+    });
+  }
+}
+
+const FEW=6; let showAll=false;
+/* mostra 6 jogos (instalados primeiro, sempre com o selecionado); busca e "Ver mais" abrem o resto */
+function filterGames(){
+  const f=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=f($('#q').value.trim());
+  const root=$('#games'),cards=[...root.querySelectorAll('.g')],few=!q&&!showAll;
+  let vis=q?cards.filter(b=>f(b.textContent).includes(q)):showAll?cards:cards.slice(0,FEW);
+  const sel=cards.find(b=>b.dataset.id===state.game);
+  if(few&&sel&&!vis.includes(sel)) vis=[...vis.slice(0,FEW-1),sel];
+  const set=new Set(vis);
+  cards.forEach(b=>{b.style.display=set.has(b)?'':'none';});
+  root.querySelectorAll('.sep').forEach(x=>{x.style.display=showAll&&!q?'':'none';});
+  root.classList.toggle('few',few);
+  root.querySelector('.empty')?.remove();
+  if(q&&!vis.length) root.insertAdjacentHTML('beforeend','<div class="empty">Nenhum jogo com esse nome. Use um dos perfis "Outro" em Ver mais.</div>');
+  const m=$('#more');m.hidden=!!q||cards.length<=FEW;
+  m.textContent=showAll?'Ver menos':`Ver mais ${cards.length-FEW} jogos`;m.setAttribute('aria-expanded',String(showAll));
+}
+
+const gb=x=>x.toFixed(1).replace('.',',');
+function meter(label,val,max,color,txt,limit,sub){
+  const pct=clamp(val/max*100,2,100);
+  return `<div class="m${limit?' is-limit':''}" style="--c:${color}"><div class="t"><span>${label}</span><b>${txt}</b></div><div class="bar"><i style="width:${pct}%"></i></div>${sub?`<small>${sub}</small>`:''}</div>`;
+}
+
+function groupRows(rows,c){
+  const out=[];
+  for(const r of rows){
+    const v=typeof r.v==='function'?r.v(c):r.v;
+    if(v==null||v==='') continue;
+    out.push({g:r.g,n:r.n,v,w:r.w,i:r.i});
+  }
+  return out;
+}
+
+/* Onde ajustar cada item. Cada passo: [programa, caminho do menu, o que fazer]. */
+function helpFor(k,p,gpu){
+  const NVC='Painel de Controle da NVIDIA (se não usar o app)', G3='Gerenciar as configurações em 3D > Configurações do programa';
+  const NVA='NVIDIA App', PROG='Gráficos > escolha o jogo > Configurações do driver';
+  const AMD='AMD Software: Adrenalin', AG='Jogos > escolha o jogo (ou Gráficos, para todos)', ARC='Intel Graphics Software';
+  const nv=gpu.v==='nv',amd=gpu.v==='amd';
+  const alt=(n,a,i)=>nv?n:amd?a:i;
+  switch(k){
+  case 'vrr': return [
+    ['Botões do monitor','','Ligue G-SYNC, FreeSync, Adaptive-Sync ou VRR no menu do próprio monitor, se houver.'],
+    ...alt([[NVA,'Sistema > G-SYNC','Ative para tela cheia e modo janela.'],['Painel de Controle da NVIDIA (se não usar o app)','Vídeo > Configurar G-SYNC','Marque a opção para tela cheia e janela.']],
+      [[AMD,'Tela > AMD FreeSync','Deixe ativado.']],[[ARC,'Tela','Ative a taxa de atualização variável (VRR).']]),
+    ['Windows 11','Configurações > Sistema > Tela > Elementos gráficos','Nas configurações padrão, ligue a taxa de atualização variável. A opção só aparece em monitor compatível.']];
+  case 'cap': return alt([[NVA,PROG+' > Taxa máxima de quadros','Ligue e digite o valor sugerido.'],[NVC,G3+' > Taxa máxima de quadros','Mesma opção.']],
+      [[AMD,AG+' > Controle de taxa de quadros (FRTC)','Ligue e ajuste o valor. Se não aparecer, use o limite dentro do jogo. Feche o jogo antes de mudar.']],
+      [[ARC,'Gráficos > Limitador de FPS','Ligue e ajuste o valor. Se falhar, use o limite dentro do jogo.']]);
+  case 'vsync': return alt([[NVA,PROG+' > Sincronização vertical','Escolha o valor sugerido aqui.'],[NVC,G3+' > Sincronização vertical','Mesma opção.']],
+      [[AMD,AG+' > Aguardar atualização vertical','“Sempre ligado” ou “Sempre desligado”, conforme o valor sugerido.']],
+      [[ARC,'Gráficos > Sincronização de quadros','Escolha V-Sync ligado ou desligado, conforme o valor sugerido.']]).concat([['No jogo','Vídeo > V-Sync','Siga a lista de vídeo acima, para não ligar nos dois lugares.']]);
+  case 'lat': return alt([[NVA,PROG+' > Modo de baixa latência','Escolha “Ligado”.'],[NVC,G3+' > Modo de baixa latência','Mesma opção.'],['No jogo','Vídeo > NVIDIA Reflex','Se existir, ligue: ele tem prioridade sobre o modo do driver.']],
+      [[AMD,AG+' > Radeon Anti-Lag','Deixe ligado. Se o jogo tiver Anti-Lag 2 no menu, prefira o do jogo.']],
+      [[ARC,'Gráficos > Modo de baixa latência','Deixe ligado. Se algum jogo perder FPS, desligue só nele.']]);
+  case 'power': return [[NVA,PROG+' > Modo de gerenciamento de energia','Escolha “Preferir desempenho máximo” só no jogo. No modo global a placa gasta mais energia mesmo parada.'],[NVC,G3+' > Modo de gerenciamento de energia','Mesma opção.']];
+  case 'dlss': return [[NVA,PROG+' > Substituição do DLSS (DLSS Override)','Em predefinições de modelo, escolha “Mais recente”. Só aparece em jogos com DLSS compatíveis. O Painel de Controle antigo não tem essa opção.']];
+  case 'rebar': return [
+    ...alt([['Conferir: Painel de Controle da NVIDIA','Ajuda > Informações do sistema','Procure “Resizable BAR”: deve estar “Sim”.']],[['Conferir: AMD Software: Adrenalin','Desempenho > Ajuste','Procure “AMD Smart Access Memory”: deve estar ativado.']],[['Conferir: Intel Graphics Software','Sistema','Procure “Resizable BAR”. Na Intel Arc ele faz muita diferença.']]),
+    ['Ativar: BIOS da placa-mãe','Reinicie e aperte Del ou F2 > opções de PCI','Ligue “Above 4G Decoding” e “Re-Size BAR Support”.'],
+    ['Cuidado','','Não desligue o CSM sem saber se o Windows foi instalado em modo UEFI: ele pode parar de iniciar. Para conferir, abra msinfo32 e veja “Modo da BIOS”.']];
+  case 'plan': return [
+    ['Windows (PC de mesa)','Aperte Win + R, digite powercfg.cpl e dê Enter','Escolha “Alto desempenho”. Se não aparecer, clique em “Mostrar planos adicionais”.'],
+    ['Windows 11 (notebook)','Configurações > Sistema > Energia e bateria > Modo de energia','Escolha “Melhor desempenho” e jogue com o carregador ligado.']];
+  case 'game': return [['Windows','Configurações > Jogos > Modo de Jogo','Deixe ligado.']];
+  }
+  return [];
+}
+function tipHtml(r,id){
+  const path=t=>esc(t).replace(/ &gt; /g,'<i>›</i>');
+  return `<button type="button" class="info" popovertarget="${id}" aria-label="Onde ajustar: ${esc(r.n)}" title="Onde ajustar">i</button><div popover class="tip" id="${id}" role="dialog" aria-label="Onde ajustar: ${esc(r.n)}"><div class="tipin" tabindex="-1"><h4>Onde ajustar: ${esc(r.n)}</h4>${r.h.map(([t,c,d])=>`<h5>${esc(t)}</h5>${c?`<p class="path">${path(c)}</p>`:''}<p>${esc(d)}</p>`).join('')}<p class="foot">Valor sugerido: <b>${esc(r.v)}</b>. Os nomes podem mudar um pouco conforme a versão e o idioma.</p></div></div>`;
+}
+/* o balão abre junto do botão, para baixo ou para cima conforme o espaço */
+document.addEventListener('beforetoggle',e=>{
+  const t=e.target; if(!t.classList||!t.classList.contains('tip')) return;
+  const b=document.querySelector(`[popovertarget="${t.id}"]`), open=e.newState==='open';
+  b.setAttribute('aria-expanded',open); if(!open) return;
+  const q=b.getBoundingClientRect(), W=document.documentElement.clientWidth, H=innerHeight, w=Math.min(380,W-24);
+  const x=clamp(q.left-20,12,W-w-12), up=H-q.bottom<300&&q.top>H-q.bottom;
+  t.classList.toggle('up',up);
+  t.style.left=x+'px'; t.style.top=up?'auto':q.bottom+12+'px'; t.style.bottom=up?H-q.top+12+'px':'auto';
+  t.style.setProperty('--ax',clamp(q.left+q.width/2-x,16,w-16)+'px');
+  t.style.setProperty('--mh',Math.max(120,(up?q.top:H-q.bottom)-30)+'px');
+},true);
+const closeTip=e=>{const t=document.querySelector('.tip:popover-open');if(t&&!(e.target.nodeType===1&&t.contains(e.target))) t.hidePopover();};
+addEventListener('scroll',closeTip,true); addEventListener('resize',closeTip);
+
+function systemRows(p,rec){
+  const gpu=rec.gpu,nv=gpu.v==='nv',arc=gpu.v==='intel';
+  const rows=[], add=(k,n,v,w)=>rows.push({g:'Painel e Windows',n,v,w:w||'',i:'—',h:helpFor(k,p,gpu)});
+  add('vrr',p.vrr?(nv?'G-SYNC':arc?'Sincronização adaptativa (VRR)':'FreeSync'):'Sincronização variável',p.vrr?'Ativado (tela cheia e janela)':'Sem VRR: use V-Sync Rápido ou limite de FPS',p.vrr?'Remove rasgos sem somar latência.':'Seu monitor não tem VRR marcado.');
+  add('cap','Limite de FPS',rec.c.capTxt,p.vrr?'Fica dentro da faixa do G-SYNC/FreeSync.':'');
+  add('vsync','V-Sync (painel da placa)',p.vrr?'Ligado':'Desligado',p.vrr?'Com VRR, ligado no painel e desligado no jogo.':'');
+  add('lat',nv||arc?'Modo de baixa latência':'Anti-Lag',nv?'Ligado (Reflex no jogo, quando existir)':'Ligado');
+  if(nv) add('power','Gerenciamento de energia','Preferir desempenho máximo (perfil do jogo)');
+  if(nv&&gpu.gen!=='gtx') add('dlss','DLSS no NVIDIA App','Usar o modelo mais recente (Transformer)','Só tem efeito em jogos com DLSS.');
+  add('rebar','Resizable BAR',p.rebar?'Manter ligado':'Ativar na BIOS',p.rebar?'':'Pequeno ganho em vários jogos.');
+  add('plan','Plano de energia','Alto desempenho');
+  add('game','Modo de Jogo (Windows)','Ligado');
+  return rows;
+}
+
+function fpsTxt(f,cap){const a=Math.round(f*0.88),b=Math.min(Math.round(f*1.08),cap||999);return `${a}–${b}`;}
+
+let lastText='';
+function renderResult(){
+  const g=gameOf(state.game);
+  const inst=g.dyn?(state.scan?.games||[]).find(x=>'x:'+x.name===g.id):installedOf(g.id);
+  const p={...state};
+  if(inst&&inst.store) p.store=inst.store;
+  const rec=recommend(p,g,state.goal);
+  const {c}=rec;
+  const rows=groupRows(g.rows,c).concat(systemRows(state,rec));
+  const groups=[];rows.forEach(r=>{let x=groups.find(y=>y.n===r.g);if(!x){x={n:r.g,rows:[]};groups.push(x);}x.rows.push(r);});
+
+  const flags=[];
+  const total=rec.need+rec.sys, soma=`jogo ${gb(rec.need)} + sistema ${gb(rec.sys)}`;
+  if(!rec.metTarget) flags.push(['warn',rec.perfFps
+    ?`Com este ajuste a placa deve ficar em torno de ${Math.round(rec.gpuF)} FPS, abaixo da meta de ${Math.round(rec.effT)}. O upscaling Desempenho subiria para cerca de ${Math.round(rec.perfFps)}, mas borra alvos distantes.`
+    :`Mesmo com o ajuste mais leve sugerido, a placa deve ficar em torno de ${Math.round(rec.gpuF)} FPS, abaixo da meta de ${Math.round(rec.effT)}. Veja a tabela de resolução abaixo.`]);
+  if(rec.vramTight) flags.push(['bad',`A VRAM é curta mesmo com texturas baixas: ${soma} = ${gb(total)} GB, e a placa tem ${rec.vram} GB. Espere engasgos e FPS menor que o estimado.`]);
+  else if(rec.vramLeft<0.5) flags.push(['warn',`A VRAM fica no limite: ${soma} = ${gb(total)} GB de ${rec.vram} GB. Feche navegador e outros programas; se engasgar, desça ${g.texPreset?'o preset':'uma textura'}.`]);
+  if(/Laptop/.test(rec.gpu.name)) flags.push(['warn','Placa de notebook: o FPS muda com a potência (W) que o fabricante libera. Modelos finos ou fora da tomada podem render bem menos que o estimado.']);
+  if(rec.cpuFps<rec.gpuF*0.95&&rec.cpuFps<c.capNum) flags.push(['warn',`O processador limita em cerca de ${Math.round(rec.cpuFps)} FPS. Baixar gráficos não resolve: reduza as opções marcadas CPU.`]);
+  if(state.ram<16) flags.push(['warn','Menos de 16 GB de RAM costuma causar engasgos em jogos atuais.']);
+  if(state.ch==='single') flags.push(['warn','Memória em canal único reduz o FPS. Dois módulos em dual channel ajudam bastante.']);
+  if(p.store==='hdd') flags.push(['warn','HDD causa engasgos de carregamento em jogos modernos. Prefira instalar em SSD.']);
+  if(!flags.length) flags.push(['ok','Nada limita seu PC neste jogo com essas escolhas.']);
+
+  const alt=[...new Set(['1920x1080','2560x1080','2560x1440',state.res])].map(id=>resOf(id)).filter(r=>r.mp<=resOf(state.res).mp).sort((a,b)=>b.mp-a.mp);
+  const resRows=alt.map(r=>`<tr class="${r.id===state.res?'cur':''}"><td>${r.label}${r.id===state.res?' (atual)':''}</td><td>${fpsTxt(fpsAt(state,g,rec,r.id),c.capNum)}</td></tr>`).join('');
+
+  const presetTxt=c.tn;
+  const unmet=!rec.metTarget;
+  $('#result').innerHTML=`
+  <article class="panel verdict">
+    <div class="vh"><h2>${esc(g.name)}</h2><div class="ctx mono">${GOALN[state.goal]} · ${rec.res.label} · ${state.hz} Hz · ${esc(rec.gpu.name.replace('GeForce ','').replace('Radeon ',''))}</div></div>
+    <div class="big">
+      <div><div class="k">${g.pk||'Preset'}</div><div class="v">${presetTxt}</div></div>
+      <div><div class="k">Upscaling</div><div class="v">${esc(c.upLabel)}</div></div>
+      <div><div class="k">Texturas</div><div class="v">${c.texName}</div></div>
+      <div class="fps"><div class="k">FPS estimado</div><div class="v mono">${fpsTxt(rec.est,c.capNum)}<small>meta ${Math.round(rec.effT)}</small></div></div>
+    </div>
+    <div class="meters">
+      ${meter('GPU',rec.gpuF,Math.max(rec.effT*1.4,rec.gpuF),'var(--gpu)',Math.round(rec.gpuF)+' FPS',rec.bound==='GPU')}
+      ${meter('CPU',rec.cpuFps,Math.max(rec.effT*1.4,rec.gpuF,rec.cpuFps),'var(--cpu)',Math.round(rec.cpuFps)+' FPS',rec.bound==='CPU')}
+      ${meter('VRAM',total,rec.vram,'var(--vram)',gb(total)+' / '+rec.vram+' GB',rec.bound==='VRAM',soma)}
+    </div>
+    ${g.dyn?`<div class="kind"><span>Tipo de jogo:</span><div class="seg" id="kindseg">${[['comp','Competitivo online'],['aaa','Pesado / AAA'],['light','Leve / indie']].map(([k,l])=>`<button type="button" data-kind="${k}" aria-pressed="${kindOf(g.id)===k}">${l}</button>`).join('')}</div></div>`:''}
+    <div class="flags">${flags.map(f=>`<div class="flag ${f[0]}">${esc(f[1])}</div>`).join('')}</div>
+  </article>
+  ${groups.map(gr=>`<section class="panel sec"><h3>${esc(gr.n)} <span>${gr.rows.length} itens</span></h3>${gr.rows.map((r,i)=>`<div class="row"><div class="n">${esc(r.n)}${r.h?tipHtml(r,'ajuda-'+i):''}</div><div class="val">${esc(r.v)}</div>${r.i==='—'?'<div></div>':`<div class="tag ${r.i}">${r.i}</div>`}${r.w?`<div class="w">${esc(r.w)}</div>`:''}</div>`).join('')}</section>`).join('')}
+  <section class="panel sec"><h3>FPS estimado por resolução <span>mesmo preset</span></h3><div class="scroll"><table class="res"><thead><tr><th>Resolução no jogo</th><th>FPS</th></tr></thead><tbody>${resRows}</tbody></table></div></section>
+  <section class="panel sec"><h3>Notas do jogo</h3><div class="notes"><ul>${(g.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')}${g.base?`<li>${g.base==='med'?'Base do FPS: testes medidos em placas populares (RTX 4060 e, conforme o jogo, 3060, 4050 de notebook, 4070, 5070 e RX 7600), adaptados ao seu PC.':'Base do FPS: estimativas de outros sites ou medidas indiretas. A margem de erro aqui é maior.'} Os nomes dos itens podem variar no menu.</li>`:''}<li>VRAM: o total soma o jogo e cerca de ${gb(rec.sys)} GB do Windows e programas abertos, para comparar com o Gerenciador de Tarefas. É estimativa, com margem de uns 0,5 GB${rec.gpu.v==='amd'?', e a folga maior nas Radeon não foi medida':''}.</li><li>Estimativa por modelo simples (índice da GPU, resolução e preset), sem benchmark medido no seu PC. Use como ponto de partida e confirme com um contador de FPS.</li></ul></div></section>
+  <div class="actions"><button class="btn solid" type="button" id="copy">Copiar lista de configurações</button><span class="hint" id="copy-msg"></span></div>`;
+  lastText=buildText(g,rec,groups);
+  $('#copy').addEventListener('click',copyText);
+  document.querySelectorAll('#kindseg [data-kind]').forEach(b=>b.addEventListener('click',()=>{state.kinds={...(state.kinds||{}),[g.id]:b.dataset.kind};save();renderResult();}));
+}
+
+function buildText(g,rec,groups){
+  const c=rec.c;
+  let t=`${g.name} · ${GOALN[state.goal]} · ${rec.res.label} @ ${state.hz} Hz\n${g.pk||'Preset'}: ${c.tn} · Upscaling: ${c.upLabel} · Texturas: ${c.texName} · FPS estimado: ${fpsTxt(rec.est,c.capNum)}\n`;
+  groups.forEach(gr=>{t+=`\n[${gr.n}]\n`+gr.rows.map(r=>`- ${r.n}: ${r.v}`).join('\n')+'\n';});
+  return t;
+}
+function copyText(){
+  const msg=$('#copy-msg');
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=lastText;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+    ta.remove();msg.textContent=ok?'Copiado.':'Não foi possível copiar. Selecione o texto da página e copie manualmente.';
+  };
+  try{navigator.clipboard.writeText(lastText).then(()=>{msg.textContent='Copiado.';},fallback);}catch(e){fallback();}
+}
+
+async function detect(){
+  const msg=$('#detect-msg');const found=[];
+  try{
+    const cv=document.createElement('canvas');const gl=cv.getContext('webgl');
+    const ext=gl&&gl.getExtension('WEBGL_debug_renderer_info');
+    const r=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';
+    const m=matchGpu(r,0); /* o navegador não informa a VRAM: na dúvida, a menor */
+    if(m){state.gpu=m.id;state.vram=m.vram;found.push('placa: '+m.name);}
+  }catch(e){}
+  const w=Math.round(screen.width*(window.devicePixelRatio||1)),h=Math.round(screen.height*(window.devicePixelRatio||1));
+  const rr=RES.find(x=>x.id===`${w}x${h}`);
+  if(rr){state.res=rr.id;found.push('tela: '+rr.label);}
+  try{
+    const hz=await new Promise(res=>{let n=0,t0=0,ts=[];const f=t=>{ts.push(t);if(++n<90)requestAnimationFrame(f);else{const d=ts.slice(1).map((x,i)=>x-ts[i]).sort((a,b)=>a-b);res(1000/d[Math.floor(d.length/2)]);}};requestAnimationFrame(f);});
+    if(hz>=30&&hz<=540){const std=[60,75,100,120,144,155,160,165,180,240,360,480];const near=std.reduce((a,b)=>Math.abs(b-hz)<Math.abs(a-hz)?b:a);state.hz=near;found.push('taxa: '+near+' Hz');}
+  }catch(e){}
+  save();fillRig();renderResult();
+  msg.textContent=found.length?'Detectado ('+found.join(', ')+'). Processador e memória não são detectáveis aqui: confira.':'Não consegui detectar nada neste navegador. Preencha os campos.';
+}
+
+/* ---------- importação do scan ---------- */
+const nrm=t=>String(t||'').toLowerCase().replace(/\((r|tm)\)/g,' ').replace(/[^a-z0-9\- ]/g,' ').replace(/\s+/g,' ').trim();
+/* placa de notebook só casa com entrada "Laptop"; sem entrada própria devolve null, nunca a de mesa */
+const MOBILE=/\b(laptop|mobile|notebook|max-q|max-p)\b|\b(rx|arc|gtx|rtx) a?\d{3,4}[ms]\b|\bgtx 1650 ti\b/;
+function matchGpu(name,vram){
+  const n=nrm(name), mob=MOBILE.test(n);
+  const cand=GPUS.map(g=>({g,key:nrm(g.name).replace(/^(geforce|radeon|intel) /,'').replace(/ \d+ gb$/,'')})).filter(c=>c.key.endsWith(' laptop')===mob&&n.includes(c.key));
+  if(!cand.length) return null;
+  const L=Math.max(...cand.map(c=>c.key.length));
+  return cand.filter(c=>c.key.length===L).sort((a,b)=>Math.abs(a.g.vram-vram)-Math.abs(b.g.vram-vram))[0].g;
+}
+function matchCpu(name){
+  const n=nrm(name);
+  /* 12400 e 12400F são iguais em jogos; finais H, U e G são de notebook ou com vídeo integrado, outro desempenho */
+  const cand=CPUS.map(c=>({c,key:nrm(c.name).replace(/f$/,'')})).filter(x=>new RegExp('\\b'+x.key+'(?![hug\\d])').test(n));
+  if(!cand.length) return null;
+  return cand.sort((a,b)=>b.key.length-a.key.length)[0].c;
+}
+function importScan(data){
+  const msgs=[];
+  if(!data||data.version!==1||!data.cpu||!data.gpu) throw new Error('Arquivo não reconhecido. Use o arquivo de scan gerado pelo PresetCerto.exe.');
+  const ok=[];
+  if(data.gpu&&data.gpu.name){
+    const m=matchGpu(data.gpu.name,data.gpu.vram_gb);
+    if(m){state.gpu=m.id;ok.push('placa '+m.name);} else msgs.push(`Placa "${data.gpu.name}" não está na lista: o cálculo está usando ${gpuOf(state.gpu).name}. Escolha a mais parecida.`);
+    if(data.gpu.vram_gb>0) state.vram=data.gpu.vram_gb; else if(m) state.vram=m.vram;
+  }
+  const c=matchCpu(data.cpu.name);
+  if(c){state.cpu=c.id;ok.push(c.name);} else msgs.push(`Processador "${data.cpu.name}" não está na lista: o cálculo está usando ${cpuOf(state.cpu).name}. Escolha o mais parecido.`);
+  if(data.ram){
+    const opts=[8,16,24,32,48,64];
+    const near=opts.reduce((a,b)=>Math.abs(b-data.ram.gb)<Math.abs(a-data.ram.gb)?b:a);
+    state.ram=near;
+    if(data.ram.type==='DDR4'||data.ram.type==='DDR5') state.ddr=data.ram.type;
+    if(data.ram.mhz>0) state.mhz=data.ram.mhz; else msgs.push('Não consegui ler a frequência da RAM: confira o campo.');
+    state.ch=data.ram.channels==='single'?'single':'dual';
+    if(data.ram.modules>=2) msgs.push('Canais da RAM estimados pelo número de pentes.');
+  }
+  if(data.display&&data.display.width){
+    const id=`${data.display.width}x${data.display.height}`;
+    if(!RES.some(r=>r.id===id)) RES.push({id,mp:data.display.width*data.display.height/1e6,label:id.replace('x','×')});
+    state.res=id;
+    state.hz=data.display.hz_max||data.display.hz;
+    if(data.display.hz_max>data.display.hz) msgs.push(`O Windows está a ${data.display.hz} Hz, mas o monitor aceita ${data.display.hz_max} Hz nessa resolução. Usei ${data.display.hz_max}.`);
+  }
+  const order={nvme:3,ssd:2,hdd:1};
+  const stores=(data.disks||[]).map(d=>d.store).filter(Boolean);
+  const gstores=(data.games||[]).map(g=>g.store).filter(Boolean);
+  const pool=gstores.length?gstores:stores;
+  if(pool.length) state.store=pool.sort((a,b)=>order[b]-order[a])[0];
+  state.scan={generated:data.generated,os:data.os,games:(data.games||[]).map(g=>({name:g.name,launcher:g.launcher,store:g.store}))};
+  state.kinds=state.kinds||{};
+  const first=(data.games||[]).length?GAMES.find(g=>installedOf(g.id)):null;
+  if(first) state.game=first.id;
+  save();fillRig();buildRigSelects();buildGames();renderResult();
+  const n=(data.games||[]).length;
+  return `Importado (${data.generated}): ${ok.join(', ')}; ${n} jogo(s). `+msgs.join(' ')+' Resizable BAR e G-SYNC/FreeSync o scan não detecta: confira as caixas.';
+}
+function buildRigSelects(){
+  $('#f-res').innerHTML=RES.map(r=>`<option value="${r.id}">${r.label}</option>`).join('');
+  $('#f-res').value=state.res;
+}
+
+function start(data){
+  load(data);applyTheme();buildRig();buildGames();renderResult();
+  applyDesktopScan();
+}
+/* No PresetCerto.exe o scan chega pronto antes da página: aplica o hardware e mantém o jogo que estava aberto. */
+function applyDesktopScan(){
+  const scan=window.__PRESETCERTO_SCAN__;
+  if(scan===undefined) return;
+  const had=!!state.scan,game=state.game,msg=$('#detect-msg');
+  if(!scan){msg.textContent='Não consegui ler este PC. Preencha os campos à mão ou feche e abra o PresetCerto de novo.';return;}
+  document.documentElement.classList.add('desktop');
+  try{
+    msg.textContent=importScan(scan).replace(/^Importado/,'Lido do seu PC');
+    if(had&&(game.startsWith('x:')?state.scan.games.some(g=>'x:'+g.name===game):GAMES.some(g=>g.id===game))){state.game=game;save();buildGames();renderResult();}
+  }catch(e){msg.textContent='Não consegui usar a leitura do PC: '+e.message;}
+}
+if(window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>

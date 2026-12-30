@@ -1,0 +1,14 @@
+# gerado pelo build.ps1
+dist/
+
+# Zig, WebView2 SDK e cache (build.ps1 -Preparar baixa de novo)
+ferramentas/
+
+# leitura do PC de quem roda o app
+scan*.json
+
+# configuração local de ferramentas
+.claude/
+
+# original do logo (o app usa src/splash.png)
+assets/logo-original.png
