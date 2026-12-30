@@ -366,7 +366,7 @@ static HRESULT STDMETHODCALLTYPE on_request_invoke(void *self, ICoreWebView2 *we
     HRESULT hr = ICoreWebView2Environment_CreateWebResourceResponse(g_env, s, s ? 200 : 404, s ? L"OK" : L"Not Found",
         L"Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n"
         L"Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; "
-        L"font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'", &rs);
+        L"font-src https://fonts.gstatic.com; img-src data: https://shared.akamai.steamstatic.com https://cdn2.unrealengine.com https://cmsassets.rgpub.io; base-uri 'none'; form-action 'none'", &rs);
     if (SUCCEEDED(hr) && rs) {
         ICoreWebView2WebResourceRequestedEventArgs_put_Response(args, rs);
         ICoreWebView2WebResourceResponse_Release(rs);

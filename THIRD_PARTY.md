@@ -33,3 +33,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Capas dos jogos
+
+As capas, as artes de fundo e os logotipos pertencem aos respectivos donos. O app só os exibe, a partir dos servidores oficiais (Steam, Epic Games e Riot Games), para identificar cada jogo. Os arquivos dessas imagens não vão no app nem neste repositório; algumas aparecem nas imagens de exemplo do README. A licença MIT não vale para as capas, as artes e os logotipos, nem onde aparecem nessas imagens.
