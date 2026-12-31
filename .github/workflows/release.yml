@@ -81,9 +81,15 @@ jobs:
           if ((Get-Item $exe).VersionInfo.FileVersion -ne $env:VERSAO) { throw 'A versao do .exe nao confere.' }
           $json = "$env:RUNNER_TEMP\leitura.json"
           $p = Start-Process $exe -ArgumentList '--scan', "`"$json`"" -PassThru
+          $null = $p.Handle   # sem isto o PowerShell 5.1 perde o ExitCode
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'A leitura do PC nao terminou.' }
+          if (-not (Test-Path $json)) { throw "A leitura do PC nao gravou o arquivo (codigo $($p.ExitCode))." }
           $r = [IO.File]::ReadAllText($json) | ConvertFrom-Json
-          if ($r.version -ne 1 -or -not $r.cpu.name) { throw 'A leitura do PC saiu incompleta.' }
+          if ($r.version -ne 1 -or -not $r.cpu.name -or -not $r.os -or -not $r.ram.gb) { throw 'A leitura do PC saiu incompleta.' }
+          # as maquinas do GitHub nao tem placa de video de verdade: nelas o codigo 3 (leitura sem placa) e o esperado
+          $esperado = if ($r.gpu.name) { 0 } else { 3 }
+          if ($p.ExitCode -ne $esperado) { throw "A leitura do PC saiu com o codigo $($p.ExitCode); esperado: $esperado." }
+          Write-Host "Leitura ok (codigo $($p.ExitCode)). Placa: $(if ($r.gpu.name) { $r.gpu.name } else { 'nenhuma' })"
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
           [IO.File]::AppendAllText("$env:RUNNER_TEMP\notas.md", "`n" + $env:RODAPE.Replace('{SHA256}', $hash))
           New-Item -ItemType Directory pacote | Out-Null

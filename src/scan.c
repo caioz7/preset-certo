@@ -565,9 +565,9 @@ static void build_json(void)
     jputs("  \"gpu\": {");
     if (gpu_primary >= 0) {
         jputs("\"name\": "); jstr(gpus[gpu_primary].name);
-        jf(", \"vram_gb\": %d, \"driver\": ", gb_round(gpus[gpu_primary].vram)); jstr(gpus[gpu_primary].drv);
+        jf(", \"vram_gb\": %d, \"driver\": ", gb_round(gpus[gpu_primary].vram)); jstr(gpus[gpu_primary].drv); jputs(", ");
     }
-    jputs(", \"all\": [");
+    jputs("\"all\": [");
     for (int i = 0; i < ngpus; i++) {
         if (i) jputs(", ");
         jputs("{\"name\": "); jstr(gpus[i].name); jf(", \"vram_gb\": %d}", gb_round(gpus[i].vram));
@@ -609,3 +609,5 @@ const char *scan_run(scan_progress cb)
     if (cb) cb(msg);
     return cpu_name[0] && gpu_primary >= 0 ? J : NULL;      /* sem processador ou placa a leitura não serve */
 }
+
+const char *scan_partial(void) { return J; }

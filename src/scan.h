@@ -8,4 +8,7 @@ typedef void (*scan_progress)(const char *msg);
    Chamar uma vez só por execução. */
 const char *scan_run(scan_progress cb);
 
+/* Depois de scan_run: o JSON do que foi lido, mesmo incompleto (ex.: PC sem placa de vídeo reconhecida). */
+const char *scan_partial(void);
+
 #endif

@@ -480,10 +480,13 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT m, WPARAM w, LPARAM l)
     return DefWindowProcW(h, m, w, l);
 }
 
+/* Sai com 0 = leitura completa; 3 = gravou, mas faltou processador ou placa; 1 = não gravou. */
 static int only_scan(const wchar_t *path)
 {
-    const char *json = scan_run(NULL);
-    return json && write_file(path, json, (DWORD)strlen(json)) ? 0 : 1;
+    int completo = scan_run(NULL) != NULL;
+    const char *json = scan_partial();
+    if (!json || !write_file(path, json, (DWORD)strlen(json))) return 1;
+    return completo ? 0 : 3;
 }
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
