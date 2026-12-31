@@ -28,7 +28,7 @@ if ($Preparar) {
 if (-not (Test-Path $zig) -or -not (Test-Path "$sdk\LICENSE.txt")) { throw 'Faltam ferramentas. Rode uma vez: build.ps1 -Preparar' }
 
 $dist = Join-Path $raiz 'dist'
-New-Item -ItemType Directory -Force $dist | Out-Null
+New-Item -ItemType Directory -Force $dist, "$ferr\cache" | Out-Null
 $nome = if ($Teste) { 'PresetCerto-teste.exe' } else { 'PresetCerto.exe' }
 $extra = if ($Teste) { @('-DAPP_ID=L\"PresetCertoTeste\"') } else { @() }
 $env:ZIG_LOCAL_CACHE_DIR = Join-Path $ferr 'cache'
