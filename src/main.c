@@ -366,7 +366,7 @@ static HRESULT STDMETHODCALLTYPE on_request_invoke(void *self, ICoreWebView2 *we
     HRESULT hr = ICoreWebView2Environment_CreateWebResourceResponse(g_env, s, s ? 200 : 404, s ? L"OK" : L"Not Found",
         L"Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n"
         L"Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; "
-        L"font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'", &rs);
+        L"font-src https://fonts.gstatic.com; img-src data: https://shared.akamai.steamstatic.com https://cdn2.unrealengine.com https://cmsassets.rgpub.io; base-uri 'none'; form-action 'none'", &rs);
     if (SUCCEEDED(hr) && rs) {
         ICoreWebView2WebResourceRequestedEventArgs_put_Response(args, rs);
         ICoreWebView2WebResourceResponse_Release(rs);
@@ -480,10 +480,13 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT m, WPARAM w, LPARAM l)
     return DefWindowProcW(h, m, w, l);
 }
 
+/* Sai com 0 = leitura completa; 3 = gravou, mas faltou processador ou placa; 1 = não gravou. */
 static int only_scan(const wchar_t *path)
 {
-    const char *json = scan_run(NULL);
-    return json && write_file(path, json, (DWORD)strlen(json)) ? 0 : 1;
+    int completo = scan_run(NULL) != NULL;
+    const char *json = scan_partial();
+    if (!json || !write_file(path, json, (DWORD)strlen(json))) return 1;
+    return completo ? 0 : 3;
 }
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)

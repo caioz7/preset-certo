@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>/* depois da página pronta: com internet ruim, as fontes não podem segurar a abertura do app */
-addEventListener('load',()=>setTimeout(()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap';document.head.append(l)},0))</script>
+addEventListener('load',()=>setTimeout(()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,700&display=swap';document.head.append(l)},0))</script>
 <style>
-/* Direção: ficha técnica de bancada em três temas. Dark (padrão): grafite azulado com laranja de sinal. Light: branco quente estilo Dracula Alucard, roxo de sinal. Cyber: neon sobre roxo-noite. Layout: coluna do PC à esquerda, palco do jogo à direita. */
+/* Direção: ficha técnica de bancada em cinco temas. Dark (padrão): grafite azulado com laranja de sinal. Light: branco quente estilo Dracula Alucard, roxo de sinal. Cyber: neon sobre roxo-noite. Midnight: vermelho sangue sobre quase preto. Garden: folhagem e madeira sobre verde-escuro. Layout: coluna do PC à esquerda, palco do jogo à direita. */
 :root,:root[data-theme="dark"]{
   --paper:#0e1217; --panel:#151b22; --ink:#e7ecf1; --muted:#8c9aa8; --line:#27313b;
   --signal:#ff6a33; --signal-ink:#14100d;
@@ -64,6 +64,8 @@ button,select,input{font:inherit;color:inherit}
     <button type="button" data-theme-set="dark" aria-pressed="true">Dark</button>
     <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
     <button type="button" data-theme-set="cyber" aria-pressed="false">Cyber</button>
+    <button type="button" data-theme-set="midnight" aria-pressed="false">Midnight</button>
+    <button type="button" data-theme-set="garden" aria-pressed="false">Garden</button>
   </div>
   <div class="seg" role="group" aria-label="Objetivo">
     <button type="button" data-goal="comp" aria-pressed="false">Competitivo</button>
@@ -76,8 +78,13 @@ button,select,input{font:inherit;color:inherit}
 .app{max-width:1240px;margin:0 auto;padding:12px 16px 48px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px}
-.rig{position:sticky;top:12px}
-@media (max-width:900px){.rig{position:static}}
+.side{position:sticky;top:12px;min-width:0}
+@media (max-width:900px){.side{position:static}}
+.rig{position:relative}
+.side .actions{margin-top:12px;gap:8px}
+.side .actions .btn{flex:1 1 auto}
+.side .actions .hint{flex-basis:100%}
+.side .actions .hint:empty{display:none}
 .rig summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .rig summary::-webkit-details-marker{display:none}
 .rig summary::after{content:"+";font-size:18px;color:var(--muted)}
@@ -95,6 +102,7 @@ button,select,input{font:inherit;color:inherit}
 .desktop .filebtn,.desktop #detect{display:none}
 </style>
 <main class="app">
+  <div class="side" id="side">
   <details class="panel rig" id="rig" open>
     <summary>Seu PC</summary>
     <div class="rig-body">
@@ -124,6 +132,8 @@ button,select,input{font:inherit;color:inherit}
       <p class="hint" id="detect-msg">Abra o PresetCerto.exe no seu PC: ele lê processador, memória, placa, tela e jogos sozinho. Aqui no navegador, importe o arquivo do scan ou preencha os campos à mão.</p>
     </div>
   </details>
+  <div class="actions"><button class="btn solid" type="button" id="copy">Copiar configurações</button><button class="btn" type="button" id="share" aria-describedby="share-why">Compartilhar</button><span class="hint" id="copy-msg" role="status"></span><span class="hint" id="share-why"></span></div>
+  </div>
 
   <section class="stage" aria-live="polite">
     <input id="q" class="q" type="search" placeholder="Buscar jogo" aria-label="Buscar jogo" autocomplete="off">
@@ -132,6 +142,27 @@ button,select,input{font:inherit;color:inherit}
     <div id="result"></div>
   </section>
 </main>
+
+<style>
+/* compartilhar: a imagem é o próprio canvas; as cores saem das variáveis do tema na hora de desenhar */
+.btn:disabled{opacity:.45;pointer-events:none}
+.share{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:auto}
+.share::backdrop{background:rgba(0,0,0,.65)}
+.share h2{font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.share canvas{display:block;width:auto;max-width:100%;max-height:calc(100vh - 230px);margin:14px auto;border-radius:8px}
+.share .actions{margin-top:0}
+.share .hint{min-height:1.5em;margin-top:10px}
+</style>
+<dialog class="share" id="share-dlg" aria-labelledby="share-t">
+  <h2 id="share-t">Compartilhar configuração</h2>
+  <canvas id="share-cv" width="1080" height="1080" role="img"></canvas>
+  <div class="actions">
+    <button class="btn solid" type="button" id="share-copy">Copiar imagem</button>
+    <button class="btn" type="button" id="share-save">Salvar PNG</button>
+    <button class="btn" type="button" id="share-close">Fechar</button>
+  </div>
+  <p class="hint" id="share-msg" role="status"></p>
+</dialog>
 
 <style>
 .q{width:100%;padding:10px 12px;margin-bottom:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:400 15px var(--body)}
@@ -173,6 +204,17 @@ button,select,input{font:inherit;color:inherit}
 .sec{margin-top:16px;padding:0;overflow:hidden}
 .sec h3{padding:12px 16px;font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
 .sec h3 span{color:var(--muted);font-weight:500}
+/* minimizar: mesmo sinal da caixa "Seu PC" */
+.sec h3{align-items:center;cursor:pointer}
+.sec h3 span{margin-left:auto}
+.min{flex:none;width:26px;height:26px;margin:-5px -6px -5px 0;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;font:700 18px/1 var(--mono)}
+.min::before{content:"−"}
+.min[aria-expanded="false"]::before{content:"+"}
+.min:hover{color:var(--signal)}
+.sec.fechada h3{border-bottom:0}
+.sec.fechada>:not(h3),.verdict.fechada>:not(.fundo,.vh,.min){display:none}
+.verdict>.min{position:absolute;z-index:1;right:12px;top:12px;width:30px;height:30px;margin:0;color:var(--ink);background:color-mix(in srgb,var(--panel) 82%,transparent);border:1px solid var(--line)}
+.verdict>.min:hover{color:var(--signal);border-color:var(--signal)}
 .row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 54px;gap:4px 16px;padding:11px 16px;border-bottom:1px solid var(--line);align-items:baseline}
 .row:last-child{border-bottom:0}
 .row .n{font-weight:600;overflow-wrap:anywhere}
@@ -216,6 +258,45 @@ button,select,input{font:inherit;color:inherit}
 </style>
 
 <style>
+/* Capas dos jogos: miniatura na lista; sem imagem, iniciais nas cores do tema */
+.capa{position:absolute;z-index:-1;inset:0;overflow:hidden;border-radius:inherit;font-style:normal;pointer-events:none}
+.capa::before{content:attr(data-ini);position:absolute;right:16px;top:50%;transform:translateY(-50%);font:800 30px/1 var(--display);letter-spacing:.06em;opacity:.22}
+.capa img{position:absolute;right:0;top:0;width:162px;height:100%;object-fit:cover;object-position:50% 0;opacity:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%);mask-image:linear-gradient(90deg,transparent,#000 7%)}
+.capa.ok img{opacity:1}
+.capa.ok::before{visibility:hidden}
+.capa[data-capa="valorant"] img{object-fit:contain;padding:0 14px 0 20px;object-position:50% 50%;background:#ff4655}
+.games,.games.few{grid-template-columns:repeat(auto-fill,minmax(max(268px,30%),1fr))}
+.g{position:relative;isolation:isolate;align-content:center;min-height:77px;padding:6px 162px 6px 12px}
+.g b{font-size:14px;line-height:1.12}
+.g span{letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh{display:grid;gap:6px;align-content:end;padding-top:104px}
+.vh h2{overflow-wrap:anywhere}
+.vh .ctx{color:var(--ink)}
+@media (max-width:640px){.vh{padding-top:72px}}
+@media (max-width:480px){.vh h2{font-size:32px}}
+.verdict.fechada{padding:14px 56px 14px 20px}
+.verdict.fechada .vh{padding-top:0}
+.verdict.fechada .fundo.ok::after{background:linear-gradient(90deg,color-mix(in srgb,var(--panel) 90%,transparent) 45%,color-mix(in srgb,var(--panel) 45%,transparent))}
+/* Arte do jogo no fundo do painel principal: aparece no alto e some na cor do painel antes dos números.
+   --tom: cor que puxa a arte para o tema; --tomf: força; --luz: brilho da arte, para o texto continuar legível. */
+.verdict{position:relative;isolation:isolate;--tom:transparent;--tomf:0;--luz:.86}
+.fundo{position:absolute;z-index:-1;inset:0;overflow:hidden;border-radius:inherit;font-style:normal;isolation:isolate;background:radial-gradient(620px 260px at 88% 0,color-mix(in srgb,var(--signal) 20%,transparent),transparent 75%),radial-gradient(520px 240px at 45% 0,color-mix(in srgb,var(--gpu) 14%,transparent),transparent 75%)}
+.fundo img{position:absolute;right:0;top:0;height:236px;width:auto;max-width:none;filter:brightness(var(--luz)) saturate(.95);opacity:0;transition:opacity .35s;--lado:34%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--lado)),linear-gradient(#000 58%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 var(--lado)),linear-gradient(#000 58%,transparent);mask-composite:intersect}
+.fundo[data-fundo="fortnite"] img{--lado:14%}
+.fundo.ok img{opacity:1}
+.fundo.visto img{transition:none}
+.fundo.ok::before{content:"";position:absolute;z-index:1;inset:0;background:var(--tom);opacity:var(--tomf);mix-blend-mode:color}
+.fundo.ok::after{content:"";position:absolute;z-index:2;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--panel) 55%,transparent),transparent 60%),linear-gradient(transparent 60px,color-mix(in srgb,var(--panel) 36%,transparent) 130px,color-mix(in srgb,var(--panel) 72%,transparent) 185px,color-mix(in srgb,var(--panel) 93%,transparent) 222px)}
+@media (max-width:640px){.fundo img,.fundo[data-fundo] img{width:100%;height:190px;object-fit:cover;object-position:60% 0;--lado:0%}.fundo.ok::after{background:linear-gradient(color-mix(in srgb,var(--panel) 5%,transparent),color-mix(in srgb,var(--panel) 62%,transparent) 88px,color-mix(in srgb,var(--panel) 84%,transparent) 135px,color-mix(in srgb,var(--panel) 95%,transparent) 170px)}}
+:root[data-theme="light"] .verdict{--luz:1.08}
+:root[data-theme="light"] .fundo.ok img{opacity:.78}
+:root[data-theme="cyber"] .verdict{--luz:.8;--tom:linear-gradient(100deg,var(--gpu),var(--vram) 50%,var(--signal));--tomf:.5}
+:root[data-theme="midnight"] .verdict{--tom:#c1121f;--tomf:.62;--luz:.8}
+:root[data-theme="garden"] .verdict{--tom:#4f9a4a;--tomf:.5;--luz:.82}
+@media (prefers-reduced-motion:reduce){.fundo img{transition:none}}
+</style>
+
+<style>
 /* Tema Cyber: neon, brilho e varredura */
 :root[data-theme="cyber"] body{background:radial-gradient(900px 500px at 85% -10%,rgba(255,43,214,.16),transparent 60%),radial-gradient(800px 500px at -10% 30%,rgba(0,240,255,.12),transparent 60%),var(--paper)}
 :root[data-theme="cyber"] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgba(0,240,255,.035) 0 1px,transparent 1px 3px)}
@@ -254,6 +335,116 @@ button,select,input{font:inherit;color:inherit}
 :root[data-theme="cyber"] .sep{color:var(--vram);text-shadow:0 0 8px var(--vram)}
 @media (prefers-reduced-motion:reduce){:root[data-theme="cyber"] .btn:hover::after{animation:none}:root[data-theme="cyber"] .g:hover{transform:none}}
 </style>
+
+<style>
+/* Seletor com 5 temas: marca em cima e os dois seletores lado a lado em tela média; um por linha no celular */
+@media (min-width:1181px){:root[data-theme="cyber"] #themeseg button{padding:8px 11px}}
+@media (max-width:1230px){:root[data-theme="cyber"] .top .brand{width:100%}:root[data-theme="cyber"] #themeseg{margin-right:auto}}
+@media (max-width:1180px){.top .brand{width:100%}#themeseg{margin-right:auto}#themeseg button{padding:8px 10px}}
+@media (max-width:760px){.top .seg{flex:1 1 auto}.top .seg button,#themeseg button{flex:1 1 auto;padding:11px 8px}}
+@media (max-width:520px){.top .seg{width:100%}.top .seg button,#themeseg button{padding:12px 4px;letter-spacing:.02em}}
+
+/* Tema Midnight: sangue sobre quase preto, brilho no ritmo de um coração e gotas escorrendo no painel do PC.
+   As animações usam steps() de propósito: entre um passo e outro nada é redesenhado, o que corta mais da metade do custo. Ficam pausadas com a janela oculta ou sem foco (data-parado). */
+:root[data-theme="midnight"]{
+  --paper:#0b0708; --panel:#120a0c; --ink:#f1e4e6; --muted:#b0939a; --line:#4a1118;
+  --signal:#ff3b4b; --signal-ink:#140406;
+  --gpu:#ff9aa8; --vram:#b18cff; --cpu:#e39a5c; --ok:#6fcf97; --warn:#ffd166; --bad:#ff4d5e;
+  color-scheme:dark; scrollbar-color:#6a040f #0b0708;
+}
+:root[data-theme="midnight"] body{background:radial-gradient(1000px 420px at 50% -160px,rgba(139,10,26,.42),transparent 70%),radial-gradient(700px 500px at 105% 100%,rgba(106,4,15,.20),transparent 65%),var(--paper) fixed}
+:root[data-theme="midnight"] .brand{position:relative;isolation:isolate}
+:root[data-theme="midnight"] .brand b{color:#ff2e3f}
+:root[data-theme="midnight"] .brand::before,:root[data-theme="midnight"] .fps::before{content:"";position:absolute;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(150,10,28,.62),transparent);opacity:.45;animation:mn-heart 1.4s steps(5) infinite}
+:root[data-theme="midnight"] .brand::before{left:-24px;top:-16px;width:230px;height:60px}
+:root[data-theme="midnight"] .fps{position:relative;isolation:isolate}
+:root[data-theme="midnight"] .fps::before{left:-28px;top:-6px;width:190px;height:72px}
+@keyframes mn-heart{0%,46%,100%{opacity:.28}7%{opacity:1}16%{opacity:.4}26%{opacity:.75}}
+:root[data-theme="midnight"] .seg{border-color:#5c0a12;background:#0d0608}
+:root[data-theme="midnight"] .seg button+button{border-left-color:#3a0d13}
+:root[data-theme="midnight"] .seg button:hover{color:#ff7a87}
+:root[data-theme="midnight"] .seg button[aria-pressed="true"]{background:linear-gradient(#b0101e,#8b0a1a);color:#fff}
+:root[data-theme="midnight"] .panel{box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,77,94,.12)}
+:root[data-theme="midnight"] .rig{overflow:hidden;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='34' viewBox='0 0 120 34'%3E%3Cpath fill='%23a30f1d' d='M0 0H120V14C120 17 119 22 116 25V27A3.5 3.5 0 0 1 109 27V11C108 6 102 4 97 5C92 6 91 7 90 9V10A2 2 0 0 1 86 10V7C84 4 78 4 74 6C71 8 71 10 71 13V21A3 3 0 0 1 65 21V10C64 5 56 4 51 5C48 6 47 8 47 9V12A2.5 2.5 0 0 1 42 12V8C40 4 26 4 0 3Z'/%3E%3Cpath stroke='%23ff6b78' stroke-opacity='.6' stroke-linecap='round' d='M111.5 14V24M67.5 12V19'/%3E%3C/svg%3E") right top no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='34' viewBox='0 0 110 34'%3E%3Cpath fill='%23a30f1d' d='M0 0H110V3C96 3 88 4 85 7C83 9 83 11 83 13V17A2.5 2.5 0 0 1 78 17V9C77 5 65 4 61 7C59 9 58.5 11 58.5 14V28A3.5 3.5 0 0 1 51.5 28V13C51 6 44 4 38 5C35 6 34 8 34 9V11A2 2 0 0 1 30 11V8C28 4 14 3 0 3Z'/%3E%3Cpath stroke='%23ff6b78' stroke-opacity='.6' stroke-linecap='round' d='M54 14V25'/%3E%3C/svg%3E") center top no-repeat,linear-gradient(#a30f1d,#a30f1d) top/100% 3px no-repeat,var(--panel)}
+:root[data-theme="midnight"] .rig>*{position:relative;z-index:1}
+@media (max-width:900px){:root[data-theme="midnight"] .rig{position:relative;top:0}}
+:root[data-theme="midnight"] .rig::before,:root[data-theme="midnight"] .rig::after{content:"";position:absolute;top:-26px;width:8px;height:60px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='60' viewBox='0 0 8 60'%3E%3ClinearGradient id='t' x2='0' y2='1'%3E%3Cstop stop-color='%235c0a12' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%238b0a1a'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23t)' d='M2.5 0H5.5V52H2.5Z'/%3E%3Cpath fill='%23c1121f' d='M4 44C4.6 49 7.8 52 7.8 55.5A3.8 3.8 0 0 1 .2 55.5C.2 52 3.4 49 4 44Z'/%3E%3Ccircle cx='2.8' cy='54.5' r='1' fill='%23ff8a96'/%3E%3C/svg%3E") no-repeat;animation:mn-drip 9s steps(30) infinite}
+:root[data-theme="midnight"] .rig::before{right:3.5px}
+:root[data-theme="midnight"] .rig::after{left:calc(50% - 4px);animation-duration:13s;animation-delay:-5s}
+@keyframes mn-drip{0%{transform:translateY(-36px)}24%{transform:none;animation-timing-function:steps(28)}38%{transform:translateY(130px);animation-timing-function:steps(66)}62%{transform:translateY(760px);opacity:1}62.1%,100%{transform:translateY(760px);opacity:0}}
+:root[data-parado] .brand::before,:root[data-parado] .fps::before,:root[data-parado] .rig::before,:root[data-parado] .rig::after{animation-play-state:paused!important}
+:root[data-theme="midnight"] .rig summary{color:#ff7a87}
+:root[data-theme="midnight"] .rig summary::after{color:var(--ink)}
+:root[data-theme="midnight"] .f select,:root[data-theme="midnight"] .f input[type=number],:root[data-theme="midnight"] .q{background-color:#170d10;border-color:#5c1a23}
+:root[data-theme="midnight"] .f select:hover,:root[data-theme="midnight"] .f input[type=number]:hover,:root[data-theme="midnight"] .q:hover{border-color:#a3222f}
+:root[data-theme="midnight"] .g{border-color:#3d1017}
+:root[data-theme="midnight"] .g:hover{border-color:#e02838;background:#22100f}
+:root[data-theme="midnight"] .g[aria-selected="true"]{background:linear-gradient(160deg,#a30f1d,#6a040f);color:#fff;border-color:#e02838;box-shadow:0 6px 20px rgba(139,10,26,.45)}
+:root[data-theme="midnight"] .g[aria-selected="true"] span{opacity:.88}
+:root[data-theme="midnight"] .more:hover{color:#ff7a87;border-color:#e02838}
+:root[data-theme="midnight"] .btn{border-color:#c1121f;color:#ff8a96}
+:root[data-theme="midnight"] .btn:hover{background:#8b0a1a;color:#fff}
+:root[data-theme="midnight"] .btn.solid{background:linear-gradient(#c1121f,#97101c);border-color:#d8263a;color:#fff}
+:root[data-theme="midnight"] .btn.solid:hover{background:#c1121f;color:#fff;filter:none;box-shadow:0 0 18px rgba(193,18,31,.6)}
+:root[data-theme="midnight"] .vh{padding-bottom:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='26' viewBox='0 0 300 26' fill='none'%3E%3Cpath stroke='%23c1121f' stroke-width='1.5' stroke-linejoin='round' d='M0 17H52L57 13L62 17H70L74 21L80 2L86 25L90 17H100L106 12L113 17H172L177 13L182 17H190L194 21L200 2L206 25L210 17H220L226 12L233 17H300'/%3E%3C/svg%3E") left bottom no-repeat,linear-gradient(90deg,#c1121f,#4a1118) 299px calc(100% - 8.25px)/100% 1.5px no-repeat}
+:root[data-theme="midnight"] .vh h2{color:#ffe3e6;text-shadow:0 2px 0 #7d0a17,0 0 22px rgba(193,18,31,.55)}
+:root[data-theme="midnight"] .bar{background:#2f151a;border-radius:4px}
+:root[data-theme="midnight"] .bar i{border-radius:4px;background:linear-gradient(rgba(255,255,255,.28),transparent 55%),var(--c)}
+:root[data-theme="midnight"] .sec h3{color:#ff5c6c;background:linear-gradient(90deg,#2a0c12,#170b0e)}
+:root[data-theme="midnight"] .row,:root[data-theme="midnight"] .res td,:root[data-theme="midnight"] .res th{border-bottom-color:#33121a}
+:root[data-theme="midnight"] .sep{color:#ff7a87}
+:root[data-theme="midnight"] .tip{box-shadow:0 14px 38px rgba(0,0,0,.7),0 0 26px rgba(193,18,31,.28)}
+
+/* Tema Garden: folhagem viva, cantos em forma de folha e cabeçalhos de madeira */
+:root[data-theme="garden"]{
+  --paper:#0c1710; --panel:#112018; --ink:#e2f0e3; --muted:#93b398; --line:#2a4a34;
+  --signal:#7fce6b; --signal-ink:#07140a;
+  --gpu:#cddc39; --vram:#4cc9c0; --cpu:#d3a47e; --ok:#5cc46a; --warn:#ffb74d; --bad:#ff8a80;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --wood:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='44' viewBox='0 0 240 44' fill='none' stroke='%23170f09' stroke-opacity='.55'%3E%3Cpath d='M0 6C40 3 70 9 120 6S200 3 240 6M0 15C30 17 60 12 96 14C120 15 130 20 150 20S180 14 240 15M0 37C50 40 90 34 130 36S210 40 240 37M0 27C40 25 70 29 104 28C125 27 132 24 150 24S190 28 240 27'/%3E%3Cpath d='M138 22C142 20.5 158 20.5 162 22C158 23.5 142 23.5 138 22Z'/%3E%3C/svg%3E") 0 0/240px 44px,linear-gradient(#3d2b1e,#2e2016);
+  color-scheme:dark; scrollbar-color:#2e6b30 #0c1710;
+}
+:root[data-theme="garden"] body{background:radial-gradient(900px 460px at 82% -140px,rgba(139,195,74,.20),transparent 70%),radial-gradient(700px 520px at -8% 45%,rgba(46,125,50,.20),transparent 65%),var(--paper) fixed}
+:root[data-theme="garden"] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='330' height='250' viewBox='0 0 330 250'%3E%3Cg fill='%231b3a24'%3E%3Cpath d='M330 0C280 6 236 34 214 84C262 86 306 58 330 20Z'/%3E%3Cpath d='M330 40C300 60 276 100 280 152C312 134 330 104 330 80Z'/%3E%3Cpath d='M290 0C250-6 196 4 160 38C206 56 256 40 300 8Z'/%3E%3Cpath d='M210 0C176-4 136 0 104 22C140 38 182 28 216 4Z'/%3E%3C/g%3E%3Cg stroke='%2322482c' fill='none'%3E%3Cpath d='M330 4C290 24 246 52 214 84M330 62C308 88 290 118 280 152M296 3C250 12 200 24 160 38M212 1C176 8 140 14 104 22'/%3E%3C/g%3E%3C/svg%3E") right top no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='260' viewBox='0 0 300 260'%3E%3Cg fill='%23183320'%3E%3Cpath d='M0 260C-4 204 18 150 66 116C80 172 58 226 14 260Z'/%3E%3Cpath d='M20 260C36 214 84 180 142 180C130 226 86 258 40 260Z'/%3E%3Cpath d='M0 190C-10 150 0 104 26 76C44 110 36 156 6 190Z'/%3E%3Cpath d='M70 260C104 232 156 222 204 238C178 258 130 264 90 260Z'/%3E%3C/g%3E%3Cg stroke='%23204229' fill='none'%3E%3Cpath d='M6 260C18 210 38 160 66 116M30 260C60 222 98 196 142 180M2 190C6 150 14 110 26 76M80 260C120 244 160 238 204 238'/%3E%3C/g%3E%3C/svg%3E") left bottom no-repeat}
+:root[data-theme="garden"] .brand b{color:#9ee09a;text-transform:none;letter-spacing:0;font-weight:700}
+@media (max-width:900px){:root[data-theme="garden"] body::before{background-size:190px auto,180px auto}}
+@media (max-width:520px){:root[data-theme="garden"] .brand b{font-size:24px}}
+:root[data-theme="garden"] .seg{border-color:#35603f;background:#0f1c14;border-radius:12px 4px 12px 4px}
+:root[data-theme="garden"] .seg button:hover{color:#b5e8a8}
+:root[data-theme="garden"] .seg button[aria-pressed="true"]{background:linear-gradient(#2e7d32,#276b2b);color:#fff}
+:root[data-theme="garden"] .panel{border-radius:18px 5px 18px 5px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+:root[data-theme="garden"] .rig{overflow:hidden}
+:root[data-theme="garden"] .rig summary,:root[data-theme="garden"] .sec h3{background:var(--wood);color:#f3e3cd;border-bottom:1px solid #56402c}
+:root[data-theme="garden"] .rig summary::after,:root[data-theme="garden"] .sec h3 span{color:#d9c0a2}
+:root[data-theme="garden"] .rig-body{border-top:0}
+:root[data-theme="garden"] .f select,:root[data-theme="garden"] .f input[type=number],:root[data-theme="garden"] .q{background-color:#0d1911;border-color:#35593f}
+:root[data-theme="garden"] .f select:hover,:root[data-theme="garden"] .f input[type=number]:hover,:root[data-theme="garden"] .q:hover{border-color:#66bb6a}
+:root[data-theme="garden"] .g,:root[data-theme="garden"] .more{border-radius:14px 4px 14px 4px}
+:root[data-theme="garden"] .g:hover{border-color:#8bc34a;background:#18301f}
+:root[data-theme="garden"] .g[aria-selected="true"]{background:linear-gradient(150deg,#2e7d32,#22602a);color:#fff;border-color:#8bc34a}
+:root[data-theme="garden"] .g[aria-selected="true"] span{opacity:.92}
+:root[data-theme="garden"] .more:hover{color:#b5e8a8;border-color:#8bc34a}
+:root[data-theme="garden"] .btn{border-color:#66bb6a;color:#a5dc9c;border-radius:12px 4px 12px 4px}
+:root[data-theme="garden"] .btn:hover{background:#2e7d32;color:#fff}
+:root[data-theme="garden"] .btn.solid{background:linear-gradient(#2e7d32,#276b2b);border-color:#66bb6a;color:#fff}
+:root[data-theme="garden"] .btn.solid:hover{background:#2e7d32;color:#fff;filter:none;box-shadow:0 4px 16px rgba(76,175,80,.4)}
+:root[data-theme="garden"] #result{position:relative}
+:root[data-theme="garden"] #result::before{content:"";position:absolute;right:16px;top:-15px;width:176px;height:38px;pointer-events:none;transform-origin:100% 35%;animation:gd-cresce .9s cubic-bezier(.2,.9,.3,1.1);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='38' viewBox='0 0 176 38'%3E%3Cpath d='M2 21C40 12 70 20 100 16S150 9 174 13' fill='none' stroke='%238d6e57' stroke-width='2.5' stroke-linecap='round'/%3E%3Cg fill='%234caf50'%3E%3Cpath d='M30 16C34 6 44 1 56 2C54 12 44 18 30 16Z'/%3E%3Cpath d='M92 17C96 7 106 2 118 3C116 13 106 19 92 17Z'/%3E%3Cpath d='M58 18C60 28 70 35 82 34C81 24 72 17 58 18Z'/%3E%3C/g%3E%3Cg fill='%238bc34a'%3E%3Cpath d='M62 17C64 8 72 3 83 4C82 13 74 19 62 17Z'/%3E%3Cpath d='M112 15C115 25 125 30 136 28C134 18 125 13 112 15Z'/%3E%3Cpath d='M128 12C131 4 140 0 150 2C148 10 139 15 128 12Z'/%3E%3C/g%3E%3Cg fill='%232e7d32'%3E%3Cpath d='M14 18C17 27 26 32 37 30C35 21 26 16 14 18Z'/%3E%3Cpath d='M146 11C149 20 157 25 168 23C166 14 158 10 146 11Z'/%3E%3C/g%3E%3Cpath d='M30 16L52 4M92 17L114 5M58 18L79 32M62 17L80 6M112 15L133 27M128 12L147 3M14 18L34 29M146 11L165 22' stroke='%230c1710' stroke-opacity='.45' fill='none'/%3E%3C/svg%3E") no-repeat}
+@keyframes gd-cresce{from{transform:scale(.05) rotate(-14deg);opacity:0}}
+:root[data-theme="garden"] .vh h2{color:#c9f0bd;text-transform:none;font-size:clamp(30px,5.2vw,48px);line-height:1.02;font-weight:700;letter-spacing:-.01em}
+:root[data-theme="garden"] .big .v{text-transform:none;font-weight:700;font-size:clamp(22px,3.4vw,32px);line-height:1.1}
+:root[data-theme="garden"] .bar{background:#223c2b;border-radius:8px 2px 8px 2px}
+:root[data-theme="garden"] .bar i{border-radius:8px 2px 8px 2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'%3E%3Cpath d='M1 7C3 2 8 0 14 1C12 6 7 8 1 7Z' fill='%23000' fill-opacity='.16'/%3E%3C/svg%3E") 0 0/16px 8px,var(--c)}
+:root[data-theme="garden"] .flag{border-radius:0 12px 4px 0}
+:root[data-theme="garden"] .sep{color:#d3a47e}
+:root[data-theme="garden"] .notes li::marker{color:#8bc34a}
+:root[data-theme="garden"] .tip{border-color:#66bb6a}
+:root[data-theme="garden"] .tip::before{border-color:#66bb6a}
+</style>
+<script>/* tema Midnight: sem animação com a janela oculta ou atrás de um jogo */
+{const parado=v=>document.documentElement.toggleAttribute('data-parado',v);
+addEventListener('blur',()=>parado(true));addEventListener('focus',()=>parado(false));
+document.addEventListener('visibilitychange',()=>parado(document.hidden));}</script>
 <script>
 /* ===================== DADOS ===================== */
 const TN=['Muito baixo','Baixo','Médio','Alto','Ultra'];
@@ -989,7 +1180,7 @@ function fpsAt(p,g,rec,resId){
 /* ===================== INTERFACE ===================== */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const VERSAO='0.1'; /* o build.ps1 usa este valor nas propriedades do .exe */
+const VERSAO='0.2'; /* o build.ps1 usa este valor nas propriedades do .exe */
 $('#versao').textContent='v'+VERSAO;
 const DEFAULTS={theme:'dark',gpu:'rtx3060',vram:12,cpu:'r5-5600',ram:16,ddr:'DDR4',mhz:3200,ch:'dual',res:'1920x1080',hz:60,vrr:false,rebar:true,store:'nvme',goal:'bal',game:'diablo4'};
 let state={...DEFAULTS};
@@ -1045,11 +1236,79 @@ function fillRig(){
   syncGoal();
 }
 function applyTheme(){
-  const t=['dark','light','cyber'].includes(state.theme)?state.theme:'dark';
+  const t=['dark','light','cyber','midnight','garden'].includes(state.theme)?state.theme:'dark';
   document.documentElement.setAttribute('data-theme',t);
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeSet===t)));
 }
 function syncGoal(){document.querySelectorAll('[data-goal]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.goal===state.goal)));}
+
+/* ===================== CAPAS =====================
+ Arte oficial, mostrada direto do servidor da loja ou da editora: nada fica no repositório nem no .exe.
+ Steam: "appid/header.jpg" quando existe e está em dia; senão o caminho com código que a API appdetails devolve.
+ Domínio novo aqui precisa entrar também no img-src da CSP, em src/main.c. */
+const CAPA_STEAM='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/';
+const CAPAS={
+ diablo4:'2344520/header.jpg',bg3:'1086940/header.jpg',kcd2:'1771300/header.jpg',bf2042:'1517290/header.jpg',warzone:'1962663/header.jpg',pubg:'578080/header.jpg',
+ conan:'440900/header.jpg',fc24:'2195250/header.jpg',stardew:'413150/header.jpg',cs2:'730/header.jpg',apex:'1172470/header.jpg',arc:'1808500/header.jpg',
+ dota2:'570/header.jpg',gtav:'3240220/header.jpg',poe2:'2694490/header.jpg',mafiaoc:'1941540/header.jpg',e33:'1903340/header.jpg',mhwilds:'2246340/header.jpg',
+ acshadows:'3159330/header.jpg',bl4:'1285190/header.jpg',doomda:'3017860/header.jpg',crimson:'3321460/header.jpg',subn2:'1962700/header.jpg',nightreign:'2622380/header.jpg',
+ repo:'3241660/header.jpg',silksong:'1030300/header.jpg',sts2:'2868840/header.jpg',
+ bf6:'2807960/c12d12ce3c7d217398d3fcad77427bfc9d57c570/header.jpg',
+ dragonwilds:'1374490/3e27915a647dbf05e17f2ff98d33c9a0765da539/header.jpg',
+ rivals:'2767030/fec145328af8fb5c542fe3c5fdb54be84e988df4/header_alt_assets_11.jpg',
+ wardogs:'1867240/59d4daf753bd5d982e6675f7eee363bc817c574e/header.jpg',
+ fc27:'4080220/ff6a3779f1ca83aae8ad3878454f6c11008ea24d/header.jpg',
+ obliv:'2623190/a7cee9165bb1bfc092c390c5cff215ce0e381dfc/header.jpg',
+ re9:'3764200/ce5437442768e38eb575f205ab9397d0264017b0/header.jpg',
+ fh6:'2483190/27abb1584a118d50d0e3950fd48d557c51981db7/header.jpg',
+ bond:'3768760/dbe86ebd2edb4c77d113e9e2feefeb90189fabc9/header.jpg',
+ pbz:'4115450/7f882f889630270d3d3fb93825ac6f55b55e7a6c/header.jpg',
+ controlr:'3669870/1e0c76e4253d347bb1304c3f213570251d924edf/header.jpg',
+ peak:'3527290/31bac6b2eccf09b368f5e95ce510bae2baf3cfcd/header.jpg',
+ hades2:'1145350/91ac334a2c137d08968ccc0bc474a02579602100/header.jpg',
+ fortnite:'https://cdn2.unrealengine.com/en-fn-og-42-10-c1sx-egs-launcher-blade-2560x1440-2560x1440-319ff81b274e.jpg?resize=1&w=480&h=270&quality=medium',
+ valorant:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/7b76209193f1bfe190d3ae6ef8728328870be9c3-736x138.png?accountingTag=VAL&w=480'
+};
+const capasVistas=new Set();
+function capaIniciais(name){
+  const w=name.replace(/^Outro:|['’]/g,'').split(/[^\p{L}\p{N}]+/u).filter(x=>x&&!/^(of|the|de|do|da)$/i.test(x));
+  if(!w.length) return '?';
+  return (/^\d+$/.test(w[0])?w[0].slice(0,3):w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase();
+}
+/* as iniciais ficam em atributo (e não em texto) para não entrar na busca */
+function capaHtml(id,name){return `<i class="capa" aria-hidden="true" data-capa="${esc(id)}" data-ini="${esc(capaIniciais(name))}"></i>`;}
+/* Fundo do painel principal: a arte larga oficial. Sem entrada aqui, vale a arte padrão da Steam para o mesmo jogo.
+   Endereço com código some quando a loja troca a arte; aí carregarCapas() tenta o padrão. */
+const FUNDOS={
+ diablo4:'2344520/cd5817c4f6256d206c077cb611da21a5de4a5452/library_hero.jpg',
+ poe2:'2694490/38d0e2e13e32f2f140fdda780b66fd02c850db76/library_hero.jpg',
+ fh6:'2483190/3eeb9970d8a8b6634d114b43e0edba78a7ee1eb6/library_hero.jpg',
+ wardogs:'1867240/9e3d0dba457f3d33734990866160be80c399f67c/library_hero.jpg',
+ fc27:'4080220/98909665528dc40a7d43fd3dd6edc8088ed98c44/library_hero.jpg',
+ pbz:'4115450/1cd52ca84a3d974c4206e9cb90231956324c5999/library_hero.jpg',
+ controlr:'3669870/6800d1c970b28815caa97e694ce811ca090f82e2/library_hero.jpg',
+ fortnite:CAPAS.fortnite.replace('w=480&h=270','w=1280&h=720'),
+ valorant:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/9167b57d3c081d04e75abe28387d87a27bb83953-3440x1020.jpg?accountingTag=VAL&w=1600&fm=jpg&q=80'
+};
+function fundoPadrao(id){return Object.hasOwn(CAPAS,id)&&!CAPAS[id].startsWith('https:')?CAPAS[id].split('/')[0]+'/library_hero.jpg':'';}
+function fundoUrl(id){return Object.hasOwn(FUNDOS,id)?FUNDOS[id]:fundoPadrao(id);}
+function fundoHtml(id){return `<i class="fundo" aria-hidden="true" data-fundo="${esc(id)}"></i>`;}
+/* Só pede imagem depois do load: antes disso, internet travada seguraria a abertura do .exe. As iniciais ficam até a imagem chegar. */
+let capasLiberadas=false;
+function carregarCapas(){
+  if(!capasLiberadas) return;
+  document.querySelectorAll('.capa:empty,.fundo:empty').forEach(el=>{
+    const id=el.dataset.capa,c=id===undefined?fundoUrl(el.dataset.fundo):Object.hasOwn(CAPAS,id)&&CAPAS[id];if(!c) return;
+    const img=new Image(),padrao=id===undefined&&fundoPadrao(el.dataset.fundo);let url=c.startsWith('https:')?c:CAPA_STEAM+c;
+    img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    if(capasVistas.has(url)) el.classList.add('ok','visto');
+    img.addEventListener('load',()=>{capasVistas.add(url);el.classList.add('ok');});
+    img.addEventListener('error',()=>{capasVistas.delete(url);el.classList.remove('ok');if(padrao&&url!==CAPA_STEAM+padrao&&navigator.onLine){url=CAPA_STEAM+padrao;img.src=url;}else img.remove();});
+    img.src=url;el.append(img);
+  });
+}
+addEventListener('load',()=>setTimeout(()=>{capasLiberadas=true;carregarCapas();},0));
+addEventListener('online',carregarCapas);
 
 function installedOf(gid){
   const arr=state.scan?.games||[];
@@ -1065,11 +1324,14 @@ function buildGames(){
     .map(x=>({id:'x:'+x.name,name:x.name,genre:x.launcher,inst:true}));
   const gens=GAMES.filter(g=>g.id.startsWith('gen-')).map(g=>({id:g.id,name:g.name,genre:g.genre,inst:false}));
   const hasScan=!!state.scan;
-  const inst=[...known.filter(k=>k.inst),...dyn];
-  const rest=[...known.filter(k=>!k.inst),...gens];
-  const card=g=>`<button type="button" class="g" role="option" data-id="${esc(g.id)}" aria-selected="${g.id===state.game}"><b>${esc(g.name)}</b><span>${esc(g.genre)}</span>${g.inst?'<span class="badge">instalado</span>':''}</button>`;
+  /* os primeiros (sempre à vista) mantêm a ordem; os que ficam atrás de "Ver mais" vão em ordem alfabética, com os perfis genéricos por último */
+  const az=(l,n)=>[...l.slice(0,n),...l.slice(n).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{numeric:true}))];
+  const inst=az([...known.filter(k=>k.inst),...dyn],FEW);
+  const rest=[...az(known.filter(k=>!k.inst),Math.max(0,FEW-inst.length)),...gens];
+  const card=g=>`<button type="button" class="g" role="option" data-id="${esc(g.id)}" aria-selected="${g.id===state.game}" title="${esc(g.name)} · ${esc(g.genre)}">${capaHtml(g.id,g.name)}<b>${esc(g.name)}</b><span>${esc(g.genre.split(' · ')[0])}</span>${g.inst?'<span class="badge">instalado</span>':''}</button>`;
   root.innerHTML=(hasScan&&inst.length?`<div class="sep">Instalados no seu PC (${inst.length})</div>`+inst.map(card).join('')+`<div class="sep">Outros jogos</div>`:'')+rest.map(card).join('');
   filterGames();
+  carregarCapas();
   if(!root.dataset.bound){
     root.dataset.bound='1';
     $('#q').addEventListener('input',filterGames);
@@ -1089,7 +1351,7 @@ const FEW=6; let showAll=false;
 function filterGames(){
   const f=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=f($('#q').value.trim());
   const root=$('#games'),cards=[...root.querySelectorAll('.g')],few=!q&&!showAll;
-  let vis=q?cards.filter(b=>f(b.textContent).includes(q)):showAll?cards:cards.slice(0,FEW);
+  let vis=q?cards.filter(b=>f(b.textContent+' '+b.title).includes(q)):showAll?cards:cards.slice(0,FEW);
   const sel=cards.find(b=>b.dataset.id===state.game);
   if(few&&sel&&!vis.includes(sel)) vis=[...vis.slice(0,FEW-1),sel];
   const set=new Set(vis);
@@ -1165,7 +1427,7 @@ document.addEventListener('beforetoggle',e=>{
   const q=b.getBoundingClientRect(), W=document.documentElement.clientWidth, H=innerHeight, w=Math.min(380,W-24);
   const x=clamp(q.left-20,12,W-w-12), up=H-q.bottom<300&&q.top>H-q.bottom;
   t.classList.toggle('up',up);
-  t.style.left=x+'px'; t.style.top=up?'auto':q.bottom+12+'px'; t.style.bottom=up?H-q.top+12+'px':'auto';
+  t.style.width=w+'px'; t.style.left=x+'px'; t.style.top=up?'auto':q.bottom+12+'px'; t.style.bottom=up?H-q.top+12+'px':'auto';
   t.style.setProperty('--ax',clamp(q.left+q.width/2-x,16,w-16)+'px');
   t.style.setProperty('--mh',Math.max(120,(up?q.top:H-q.bottom)-30)+'px');
 },true);
@@ -1189,6 +1451,20 @@ function systemRows(p,rec){
 
 function fpsTxt(f,cap){const a=Math.round(f*0.88),b=Math.min(Math.round(f*1.08),cap||999);return `${a}–${b}`;}
 
+/* caixas que dá para minimizar; a escolha fica salva e vale para todos os jogos */
+function fechada(k){return state.min?.[k]?' fechada':'';}
+function minHtml(k,nome){return `<button type="button" class="min" aria-expanded="${!state.min?.[k]}" aria-label="Mostrar detalhes: ${esc(nome)}" title="Minimizar ou abrir"></button>`;}
+function guardaMin(k,v){state.min={...(state.min||{})};if(v) state.min[k]=1;else delete state.min[k];save();}
+$('#result').addEventListener('click',e=>{
+  const b=e.target.closest('.min')||(!e.target.closest('button')&&e.target.closest('.sec h3')?.querySelector('.min'));if(!b) return;
+  const cx=b.closest('[data-caixa]'),f=cx.classList.toggle('fechada');
+  b.setAttribute('aria-expanded',String(!f));guardaMin(cx.dataset.caixa,f);
+});
+$('#rig summary').addEventListener('click',()=>setTimeout(()=>guardaMin('pc',!$('#rig').open),0));
+/* "Seu PC" e os botões acompanham a rolagem; em janela baixa, prende pelo fim para os botões não sumirem */
+const prendeLado=()=>{const s=$('#side');s.style.top=Math.min(12,innerHeight-s.offsetHeight-12)+'px';};
+new ResizeObserver(prendeLado).observe($('#side'));addEventListener('resize',prendeLado);
+$('#copy').addEventListener('click',()=>copyText());$('#share').addEventListener('click',()=>openShare());
 let lastText='';
 function renderResult(){
   const g=gameOf(state.game);
@@ -1212,7 +1488,7 @@ function renderResult(){
   if(state.ram<16) flags.push(['warn','Menos de 16 GB de RAM costuma causar engasgos em jogos atuais.']);
   if(state.ch==='single') flags.push(['warn','Memória em canal único reduz o FPS. Dois módulos em dual channel ajudam bastante.']);
   if(p.store==='hdd') flags.push(['warn','HDD causa engasgos de carregamento em jogos modernos. Prefira instalar em SSD.']);
-  if(!flags.length) flags.push(['ok','Nada limita seu PC neste jogo com essas escolhas.']);
+  if(!flags.length) flags.push(['ok','Nenhum problema encontrado neste jogo com essas escolhas.']);
 
   const alt=[...new Set(['1920x1080','2560x1080','2560x1440',state.res])].map(id=>resOf(id)).filter(r=>r.mp<=resOf(state.res).mp).sort((a,b)=>b.mp-a.mp);
   const resRows=alt.map(r=>`<tr class="${r.id===state.res?'cur':''}"><td>${r.label}${r.id===state.res?' (atual)':''}</td><td>${fpsTxt(fpsAt(state,g,rec,r.id),c.capNum)}</td></tr>`).join('');
@@ -1220,7 +1496,7 @@ function renderResult(){
   const presetTxt=c.tn;
   const unmet=!rec.metTarget;
   $('#result').innerHTML=`
-  <article class="panel verdict">
+  <article class="panel verdict${fechada('jogo')}" data-caixa="jogo">${fundoHtml(g.id)}${minHtml('jogo',g.name)}
     <div class="vh"><h2>${esc(g.name)}</h2><div class="ctx mono">${GOALN[state.goal]} · ${rec.res.label} · ${state.hz} Hz · ${esc(rec.gpu.name.replace('GeForce ','').replace('Radeon ',''))}</div></div>
     <div class="big">
       <div><div class="k">${g.pk||'Preset'}</div><div class="v">${presetTxt}</div></div>
@@ -1236,12 +1512,14 @@ function renderResult(){
     ${g.dyn?`<div class="kind"><span>Tipo de jogo:</span><div class="seg" id="kindseg">${[['comp','Competitivo online'],['aaa','Pesado / AAA'],['light','Leve / indie']].map(([k,l])=>`<button type="button" data-kind="${k}" aria-pressed="${kindOf(g.id)===k}">${l}</button>`).join('')}</div></div>`:''}
     <div class="flags">${flags.map(f=>`<div class="flag ${f[0]}">${esc(f[1])}</div>`).join('')}</div>
   </article>
-  ${groups.map(gr=>`<section class="panel sec"><h3>${esc(gr.n)} <span>${gr.rows.length} itens</span></h3>${gr.rows.map((r,i)=>`<div class="row"><div class="n">${esc(r.n)}${r.h?tipHtml(r,'ajuda-'+i):''}</div><div class="val">${esc(r.v)}</div>${r.i==='—'?'<div></div>':`<div class="tag ${r.i}">${r.i}</div>`}${r.w?`<div class="w">${esc(r.w)}</div>`:''}</div>`).join('')}</section>`).join('')}
-  <section class="panel sec"><h3>FPS estimado por resolução <span>mesmo preset</span></h3><div class="scroll"><table class="res"><thead><tr><th>Resolução no jogo</th><th>FPS</th></tr></thead><tbody>${resRows}</tbody></table></div></section>
-  <section class="panel sec"><h3>Notas do jogo</h3><div class="notes"><ul>${(g.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')}${g.base?`<li>${g.base==='med'?'Base do FPS: testes medidos em placas populares (RTX 4060 e, conforme o jogo, 3060, 4050 de notebook, 4070, 5070 e RX 7600), adaptados ao seu PC.':'Base do FPS: estimativas de outros sites ou medidas indiretas. A margem de erro aqui é maior.'} Os nomes dos itens podem variar no menu.</li>`:''}<li>VRAM: o total soma o jogo e cerca de ${gb(rec.sys)} GB do Windows e programas abertos, para comparar com o Gerenciador de Tarefas. É estimativa, com margem de uns 0,5 GB${rec.gpu.v==='amd'?', e a folga maior nas Radeon não foi medida':''}.</li><li>Estimativa por modelo simples (índice da GPU, resolução e preset), sem benchmark medido no seu PC. Use como ponto de partida e confirme com um contador de FPS.</li></ul></div></section>
-  <div class="actions"><button class="btn solid" type="button" id="copy">Copiar lista de configurações</button><span class="hint" id="copy-msg"></span></div>`;
+  ${groups.map(gr=>`<section class="panel sec${fechada(gr.n)}" data-caixa="${esc(gr.n)}"><h3>${esc(gr.n)} <span>${gr.rows.length} itens</span>${minHtml(gr.n,gr.n)}</h3>${gr.rows.map((r,i)=>`<div class="row"><div class="n">${esc(r.n)}${r.h?tipHtml(r,'ajuda-'+i):''}</div><div class="val">${esc(r.v)}</div>${r.i==='—'?'<div></div>':`<div class="tag ${r.i}">${r.i}</div>`}${r.w?`<div class="w">${esc(r.w)}</div>`:''}</div>`).join('')}</section>`).join('')}
+  <section class="panel sec${fechada('res')}" data-caixa="res"><h3>FPS estimado por resolução <span>mesmo preset</span>${minHtml('res','FPS estimado por resolução')}</h3><div class="scroll"><table class="res"><thead><tr><th>Resolução no jogo</th><th>FPS</th></tr></thead><tbody>${resRows}</tbody></table></div></section>
+  <section class="panel sec${fechada('notas')}" data-caixa="notas"><h3>Notas do jogo<span></span>${minHtml('notas','Notas do jogo')}</h3><div class="notes"><ul>${(g.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')}${g.base?`<li>${g.base==='med'?'Base do FPS: testes medidos em placas populares (RTX 4060 e, conforme o jogo, 3060, 4050 de notebook, 4070, 5070 e RX 7600), adaptados ao seu PC.':'Base do FPS: estimativas de outros sites ou medidas indiretas. A margem de erro aqui é maior.'} Os nomes dos itens podem variar no menu.</li>`:''}<li>VRAM: o total soma o jogo e cerca de ${gb(rec.sys)} GB do Windows e programas abertos, para comparar com o Gerenciador de Tarefas. É estimativa, com margem de uns 0,5 GB${rec.gpu.v==='amd'?', e a folga maior nas Radeon não foi medida':''}.</li><li>Estimativa por modelo simples (índice da GPU, resolução e preset), sem benchmark medido no seu PC. Use como ponto de partida e confirme com um contador de FPS.</li></ul></div></section>`;
+  carregarCapas();
   lastText=buildText(g,rec,groups);
-  $('#copy').addEventListener('click',copyText);
+  $('#copy-msg').textContent='';
+  const why=shareBlock();$('#share').disabled=!!why;$('#share-why').textContent=why;
+  lastShare={g,rec};
   document.querySelectorAll('#kindseg [data-kind]').forEach(b=>b.addEventListener('click',()=>{state.kinds={...(state.kinds||{}),[g.id]:b.dataset.kind};save();renderResult();}));
 }
 
@@ -1260,6 +1538,198 @@ function copyText(){
   };
   try{navigator.clipboard.writeText(lastText).then(()=>{msg.textContent='Copiado.';},fallback);}catch(e){fallback();}
 }
+
+/* ---------- compartilhar como imagem ----------
+   Só vale para o PC lido pelo scan. importScan guarda em state.scan.lido os valores que entraram nos campos (null = o scan não leu);
+   se algum campo do PC for mudado à mão, o botão desativa até o valor lido voltar. Canais fica de fora: o scan só estima e o app pede para conferir. */
+function shareRead(data){
+  const r=data.ram||{},d=data.display||{};
+  return {gpu:matchGpu(data.gpu.name,data.gpu.vram_gb)?state.gpu:null,vram:state.vram,cpu:matchCpu(data.cpu.name)?state.cpu:null,
+    ram:r.gb>0?state.ram:null,gb:r.gb,ddr:/^DDR[45]$/.test(r.type)?state.ddr:null,mhz:r.mhz>0?state.mhz:null,
+    res:d.width?state.res:null,hz:d.width?state.hz:null};
+}
+/* devolve '' se pode compartilhar, ou a explicação */
+function shareBlock(){
+  const l=state.scan?.lido,app=window.__PRESETCERTO_SCAN__!==undefined;
+  if(!l) return 'Para compartilhar, o PC precisa ser lido pelo scan: '+(app?'feche e abra o PresetCerto de novo.':`${state.scan?'importe o arquivo de novo':'use “Importar scan”'} em Seu PC.`);
+  const miss=[['gpu','a placa de vídeo'],['cpu','o processador'],['ram','a memória'],['res','a tela']].filter(([k])=>l[k]==null).map(x=>x[1]);
+  if(miss.length) return `Não dá para compartilhar: o scan não reconheceu ${miss.join(' nem ')} deste PC.`;
+  const back=[['gpu','Placa',v=>gpuOf(v).name],['vram','VRAM',v=>v+' GB'],['cpu','Processador',v=>cpuOf(v).name],['ram','RAM',v=>v+' GB'],['ddr','Tipo',v=>v],
+    ['mhz','Frequência',v=>v+' MHz'],['res','Resolução',v=>resOf(v).label],['hz','Taxa',v=>v+' Hz']]
+    .filter(([k])=>l[k]!=null&&l[k]!==state[k]).map(([k,n,f])=>`${n}: ${f(l[k])}`);
+  return back.length?`Só dá para compartilhar o PC como foi lido. Para liberar, volte estes campos em Seu PC: ${back.join(' · ')}.`:'';
+}
+/* quebra em linhas; palavra maior que a largura só é partida se hard */
+function shareWrap(x,txt,w,hard){
+  const out=[];let cur='';
+  for(let word of txt.split(/\s+/)){
+    if(cur&&x.measureText(cur+' '+word).width<=w){cur+=' '+word;continue;}
+    if(cur) out.push(cur);
+    while(x.measureText(word).width>w){
+      if(!hard) return null;
+      let n=word.length-1;while(n>1&&x.measureText(word.slice(0,n)).width>w) n--;
+      out.push(word.slice(0,n));word=word.slice(n);
+    }
+    cur=word;
+  }
+  if(cur) out.push(cur);
+  return out;
+}
+/* maior tamanho em que o texto cabe; steps: [linhas, maior, menor], tentados em ordem. No fim corta com reticências. */
+function shareFit(x,txt,w,font,steps){
+  txt=String(txt).trim();
+  for(const [n,max,min] of steps) for(let s=max;s>=min;s-=2){
+    x.font=font(s);
+    let L=shareWrap(x,txt,w);
+    if(!L||L.length>n) continue;
+    for(let k=w-20;L.length>1&&k>w/2;k-=20){const M=shareWrap(x,txt,k);if(!M||M.length>L.length)break;L=M;} /* linhas parecidas, sem palavra solta */
+    return {s,L};
+  }
+  const [n,,s]=steps[steps.length-1];x.font=font(s);
+  const L=shareWrap(x,txt,w,true);
+  if(L.length>n){L.length=n;let t=L[n-1];while(t&&x.measureText(t+'…').width>w)t=t.slice(0,-1);L[n-1]=t.trimEnd()+'…';}
+  return {s,L};
+}
+function shareInfo(){
+  const {g,rec}=lastShare,c=rec.c,l=state.scan.lido;
+  return {game:g.name,goal:GOALN[state.goal],pk:g.pk||'Preset',preset:c.tn,up:c.upLabel,tex:c.texName,fps:fpsTxt(rec.est,c.capNum),est:rec.est,tgt:rec.effT,
+    gpu:`${rec.gpu.name.replace(/^(GeForce|Radeon|Intel) /,'').replace(/ \d+ GB$/,'')} · ${rec.vram} GB`,cpu:rec.cpu.name,
+    ram:`${l.gb} GB${l.ddr?' '+l.ddr:''}${l.mhz?` · ${l.mhz} MHz`:''}`,scr:`${rec.res.label} · ${state.hz} Hz`};
+}
+const SHARE_URL='github.com/caioz7/preset-certo';
+function drawShare(cv,d){
+  const N=1080,x=cv.getContext('2d'),css=getComputedStyle(document.documentElement);
+  const v=(k,alt)=>css.getPropertyValue(k).trim()||alt;
+  const col=(k,alt)=>{x.fillStyle=alt;x.fillStyle=v(k,alt);return x.fillStyle;}; /* cor que o canvas não entende vira a reserva */
+  const C={paper:col('--paper','#0e1217'),panel:col('--panel','#151b22'),ink:col('--ink','#e7ecf1'),muted:col('--muted','#8c9aa8'),line:col('--line','#27313b'),
+    a:col('--gpu','#5b9bea'),b:col('--signal','#ff6a33'),cpu:col('--cpu','#e0a24a'),vram:col('--vram','#b283e6'),ok:col('--ok','#41c48c')};
+  const F={d:v('--display','Impact,sans-serif'),b:v('--body','sans-serif'),m:v('--mono','monospace')};
+  const disp=s=>`800 ${s}px ${F.d}`,mono=s=>`600 ${s}px ${F.m}`,body=s=>`600 ${s}px ${F.b}`;
+  x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.shadowBlur=0;x.textBaseline='alphabetic';
+  x.fillStyle=C.panel;x.fillRect(0,0,1,1);
+  const px=x.getImageData(0,0,1,1).data,glow=px[0]*.3+px[1]*.59+px[2]*.11<128?1:.35; /* tema claro: brilho discreto */
+  const grad=(x0,y0,x1,y1)=>{const q=x.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,C.a);q.addColorStop(1,C.b);return q;};
+  const lit=(c,n,f)=>{x.save();x.shadowColor=c;x.shadowBlur=n*glow;f();x.restore();};
+  const box=(X,Y,W,H,R)=>{x.beginPath();x.roundRect(X,Y,W,H,R);};
+  const text=(t,X,Y,c,al)=>{x.fillStyle=c;x.textAlign=al||'left';x.fillText(t,X,Y);};
+  /* fundo e moldura */
+  x.fillStyle=C.paper;x.fillRect(0,0,N,N);
+  box(26,26,N-52,N-52,104);x.fillStyle=C.panel;x.fill();x.lineWidth=2;x.strokeStyle=C.line;x.stroke();
+  const fr=grad(40,0,N-40,0);
+  x.strokeStyle=fr;box(46,46,N-92,N-92,86);
+  x.save();x.filter='blur(16px)';x.globalAlpha=.9*glow;x.lineWidth=22;x.stroke();x.restore();
+  x.lineWidth=9;x.stroke();
+  x.lineWidth=2;x.globalAlpha=.55*glow;x.strokeStyle='#fff';box(46,46,N-92,N-92,86);x.stroke();x.globalAlpha=1;
+  /* jogo e objetivo */
+  const t=shareFit(x,d.game.toUpperCase(),880,disp,[[1,112,76],[2,84,54],[3,56,34],[4,38,24]]),lh=t.s*1.02;
+  let y=152-(t.L.length-1)*lh/2+t.s*.36;
+  for(const l of t.L){text(l,N/2,y,C.ink,'center');y+=lh;}
+  x.font=mono(30);const gl='OBJETIVO: '+d.goal.toUpperCase(),gw=x.measureText(gl).width+56;
+  box(N/2-gw/2,250,gw,54,27);x.fillStyle=C.b;x.globalAlpha=.14;x.fill();x.globalAlpha=1;x.lineWidth=2;x.strokeStyle=C.b;x.stroke();
+  text(gl,N/2,287,C.ink,'center');
+  /* trilhas de circuito, como no ícone */
+  x.lineWidth=3;x.globalAlpha=.6;
+  for(const [c,s] of [[C.a,1],[C.b,-1]]) for(const [Y,k] of [[258,0],[286,22]]){
+    const X=q=>s>0?q:N-q;
+    x.strokeStyle=c;x.beginPath();x.moveTo(X(92),Y+34);x.lineTo(X(130-k),Y+34);x.lineTo(X(158-k),Y+6);x.lineTo(X(232-k),Y+6);x.stroke();
+    x.beginPath();x.arc(X(240-k),Y+6,7,0,7);x.stroke();
+  }
+  x.globalAlpha=1;
+  /* velocímetro: a faixa acesa é o FPS estimado */
+  const cx=306,cy=510,r=170,A0=Math.PI*5/6,SW=Math.PI*4/3,[lo,hi]=d.fps.split('–').map(Number);
+  const max=Math.ceil(Math.max(hi,d.tgt)*1.35/20)*20,an=q=>A0+SW*clamp(q/max,0,1);
+  const arc=(R,a,b)=>{x.beginPath();x.arc(cx,cy,R,a,b);};
+  const gg=grad(cx-r,0,cx+r,0);
+  arc(r,A0,A0+SW);x.lineWidth=26;x.lineCap='round';x.strokeStyle=C.line;x.stroke();
+  x.lineCap='butt';
+  arc(r,an(0),an(lo));x.lineWidth=8;x.strokeStyle=gg;x.stroke();
+  x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,r-14,an(lo),an(hi));x.closePath();x.globalAlpha=.2;x.fillStyle=C.b;x.fill();x.globalAlpha=1;
+  lit(C.b,26,()=>{arc(r,an(lo),an(hi));x.lineWidth=26;x.strokeStyle=C.b;x.stroke();});
+  x.strokeStyle=gg;
+  for(let i=0;i<=20;i++){const q=A0+SW*i/20,R=i%5?r-34:r-44;x.lineWidth=i%5?3:6;x.beginPath();x.moveTo(cx+Math.cos(q)*(r-22),cy+Math.sin(q)*(r-22));x.lineTo(cx+Math.cos(q)*R,cy+Math.sin(q)*R);x.stroke();}
+  x.font=mono(24);
+  text('0',cx-r*.68,cy+r*.5+16,C.muted,'left');text(String(max),cx+r*.7,cy+r*.5+16,C.muted,'right');
+  x.save();x.translate(cx,cy);x.rotate(an(d.est));
+  const ng=x.createLinearGradient(0,0,r-30,0);ng.addColorStop(0,C.a);ng.addColorStop(1,C.b);
+  x.shadowColor=C.b;x.shadowBlur=22*glow;x.fillStyle=ng;x.beginPath();x.moveTo(-22,-10);x.lineTo(r-34,-2);x.lineTo(r-34,2);x.lineTo(-22,10);x.closePath();x.fill();x.restore();
+  x.beginPath();x.arc(cx,cy,22,0,7);x.fillStyle=C.panel;x.fill();x.lineWidth=6;x.strokeStyle=C.a;x.stroke();
+  x.beginPath();x.arc(cx,cy,7,0,7);x.fillStyle=C.a;x.fill();
+  const n=shareFit(x,d.fps,400,disp,[[1,104,50]]);
+  lit(C.b,18,()=>text(n.L[0],cx,cy+r+38,C.b,'center'));
+  x.font=mono(27);text('FPS ESTIMADO',cx,cy+r+78,C.ink,'center');
+  /* marca de verificado */
+  const ck=()=>{x.beginPath();x.moveTo(438,560);x.lineTo(468,592);x.lineTo(524,520);};
+  x.save();x.lineCap=x.lineJoin='round';
+  ck();x.lineWidth=42;x.strokeStyle=C.panel;x.stroke();
+  lit(C.b,20,()=>{ck();x.lineWidth=24;x.strokeStyle=grad(438,0,524,0);x.stroke();});
+  x.restore();
+  /* preset, upscaling e texturas */
+  const X=574,W=418;
+  [[d.pk,d.preset],['Upscaling',d.up],['Texturas',d.tex]].forEach(([k,val],i)=>{
+    const Y=342+i*142;
+    if(i){x.fillStyle=C.line;x.fillRect(X,Y-12,W,2);}
+    const h=shareFit(x,k.toUpperCase(),W,mono,[[1,26,22],[2,22,18]]);
+    h.L.forEach((l,j)=>text(l,X,Y+26+j*24,C.muted));
+    const top=Y+30+(h.L.length-1)*24,b=shareFit(x,val.toUpperCase(),W,disp,h.L.length>1?[[1,56,36],[2,38,24]]:[[1,72,48],[2,46,28]]);
+    const H=b.L.length*b.s;let yy=top+(Y+124-top-H)/2+b.s*.86;
+    for(const l of b.L){text(l,X,yy,C.ink);yy+=b.s;}
+  });
+  /* o PC */
+  [['Placa de vídeo',d.gpu,C.a],['Processador',d.cpu,C.cpu],['Memória',d.ram,C.vram],['Tela',d.scr,C.ok]].forEach(([k,val,c],i)=>{
+    const X=88+i%2*458,Y=774+(i>>1)*86;
+    box(X,Y,446,78,12);x.fillStyle=C.paper;x.fill();x.lineWidth=2;x.strokeStyle=C.line;x.stroke();
+    box(X+14,Y+13,6,52,3);x.fillStyle=c;x.fill();
+    x.font=mono(21);text(k.toUpperCase(),X+34,Y+28,C.muted);
+    const b=shareFit(x,val,396,body,[[1,36,24]]);text(b.L[0],X+34,Y+64,C.ink);
+  });
+  /* letreiro e assinatura */
+  const ws=shareFit(x,'PRESETCERTO',430,disp,[[1,58,30]]),y1=1004;
+  lit(C.a,14,()=>text('PRESETCERTO',104,y1,grad(104,0,104+x.measureText('PRESETCERTO').width,0)));
+  x.font=mono(22);text('PresetCerto v'+VERSAO,976,y1-28,C.muted,'right');
+  const u=shareFit(x,SHARE_URL,430,mono,[[1,24,16]]);text(u.L[0],976,y1,C.ink,'right');
+}
+/* as fontes chegam da internet depois da página: espera pouco e, sem elas, usa as do Windows */
+function shareFonts(d){
+  const css=getComputedStyle(document.documentElement),t=Object.values(d).join('')+'PRESETCERTO…';
+  const all=[['800','--display'],['600','--mono'],['600','--body']].map(([w,k])=>document.fonts.load(`${w} 40px ${css.getPropertyValue(k)}`,t+t.toUpperCase()));
+  return Promise.race([Promise.all(all).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+}
+const shareName=n=>'presetcerto-'+(n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60).replace(/^-+|-+$/g,'')||'jogo')+'.png';
+let lastShare=null,shareFile=null;
+async function openShare(){
+  if(shareBlock()) return;
+  const dlg=$('#share-dlg'),cv=$('#share-cv'),msg=$('#share-msg'),bs=[$('#share-copy'),$('#share-save')],d=shareInfo();
+  cv.setAttribute('aria-label',`${d.game}. Objetivo ${d.goal}. ${d.pk}: ${d.preset}. Upscaling: ${d.up}. Texturas: ${d.tex}. FPS estimado: ${d.fps}. ${d.gpu}, ${d.cpu}, ${d.ram}, ${d.scr}.`);
+  cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  shareFile=null;bs.forEach(b=>{b.disabled=true;});msg.textContent='Preparando a imagem…';
+  dlg.showModal();
+  try{
+    await shareFonts(d);
+    drawShare(cv,d);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    if(!blob) throw 0;
+    shareFile={blob,name:shareName(d.game)};
+    bs.forEach(b=>{b.disabled=false;});msg.textContent='';
+    if(dlg.open) bs[0].focus();
+  }catch(e){msg.textContent='Não foi possível criar a imagem. Feche e tente de novo.';}
+}
+async function copyShare(){
+  const msg=$('#share-msg');
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':shareFile.blob})]);msg.textContent='Imagem copiada. Cole na conversa com Ctrl+V.';}
+  catch(e){msg.textContent='Não foi possível copiar a imagem aqui. Use Salvar PNG e envie o arquivo.';}
+}
+function saveShare(){
+  const msg=$('#share-msg');
+  try{
+    const a=document.createElement('a'),u=URL.createObjectURL(shareFile.blob);
+    a.href=u;a.download=shareFile.name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),60000);
+    msg.textContent=`Enviada para os downloads: ${shareFile.name}`;
+  }catch(e){msg.textContent='Não foi possível salvar a imagem.';}
+}
+$('#share-copy').addEventListener('click',copyShare);
+$('#share-save').addEventListener('click',saveShare);
+$('#share-close').addEventListener('click',()=>$('#share-dlg').close());
 
 async function detect(){
   const msg=$('#detect-msg');const found=[];
@@ -1335,6 +1805,7 @@ function importScan(data){
   state.kinds=state.kinds||{};
   const first=(data.games||[]).length?GAMES.find(g=>installedOf(g.id)):null;
   if(first) state.game=first.id;
+  state.scan.lido=shareRead(data);
   save();fillRig();buildRigSelects();buildGames();renderResult();
   const n=(data.games||[]).length;
   return `Importado (${data.generated}): ${ok.join(', ')}; ${n} jogo(s). `+msgs.join(' ')+' Resizable BAR e G-SYNC/FreeSync o scan não detecta: confira as caixas.';
@@ -1345,7 +1816,7 @@ function buildRigSelects(){
 }
 
 function start(data){
-  load(data);applyTheme();buildRig();buildGames();renderResult();
+  load(data);applyTheme();$('#rig').open=!state.min?.pc;buildRig();buildGames();renderResult();
   applyDesktopScan();
 }
 /* No PresetCerto.exe o scan chega pronto antes da página: aplica o hardware e mantém o jogo que estava aberto. */
